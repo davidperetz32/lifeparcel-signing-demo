@@ -276,6 +276,11 @@ body.trymode .explain,body.trymode .controls,body.trymode .steps,body.trymode .b
 .stage.try .site .err{display:none;margin-top:12px;color:#b3261e;font-size:14px;font-weight:600}
 .stage.try .site .err.show{display:block}
 
+.toast{position:absolute;left:14px;right:14px;top:38%;z-index:70;background:rgba(17,28,43,.93);color:#fff;border-radius:16px;padding:16px 18px;font:600 16px/1.5 "Segoe UI",Arial,sans-serif;text-align:center;direction:rtl;box-shadow:0 14px 40px rgba(0,0,0,.3);animation:toastIn .45s cubic-bezier(.2,1.2,.4,1);transition:opacity .45s,transform .45s;pointer-events:none}
+.toast.out{opacity:0;transform:translateY(-10px)}
+@keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
+.tp-restart{font:inherit;font-size:13.5px;font-weight:700;background:none;border:0;color:#0d6b3a;text-decoration:underline;cursor:pointer;padding:0;margin-right:4px}
+
 /* ---------- phone layout ---------- */
 @media (max-width:760px){
   body{overflow:hidden}
@@ -327,7 +332,7 @@ body.trymode .explain,body.trymode .controls,body.trymode .steps,body.trymode .b
   .tasks li .c{width:18px;height:18px;font-size:10px}
   .tasks li.cur{display:flex}
   .tp-done{font-size:13px;margin-bottom:6px;padding:6px 10px}
-  .tp-actions{display:flex;gap:6px}
+  .tp-actions{display:none}
   .tp-btns{margin:0;gap:6px;flex:1}
   .tp-btns.small{flex:.8}
   .tp-btns button{padding:7px 4px;font-size:12.5px;border-radius:8px}
@@ -376,12 +381,8 @@ body.trymode .explain,body.trymode .controls,body.trymode .steps,body.trymode .b
       <h2>עכשיו את השליחה</h2>
       <p class="tp-lead">הטלפון אמיתי ללחיצות: אפשר להקליד, לחתום באצבע או בעכבר ולגלול. שום דבר לא נשמר ולא נשלח באמת.</p>
       <ol class="tasks" id="tasks"></ol>
-      <div class="tp-done" id="tpDone" hidden>כל הכבוד, עברת את כל התהליך. בחיים האמיתיים, בשלב הזה שני הטפסים החתומים כבר במאנדיי, והלקוח קיבל מייל.</div>
+      <div class="tp-done" id="tpDone" hidden>כל הכבוד, עברת את כל התהליך. בחיים האמיתיים, בשלב הזה שני הטפסים החתומים כבר במאנדיי, והלקוח קיבל מייל. <button class="tp-restart" id="tpRestart">להתחיל מחדש ↺</button></div>
       <div class="tp-actions">
-      <div class="tp-btns">
-        <button id="tDay">דלגי ליום המסירה ⏭</button>
-        <button id="tSig">קליטה: יש 📶</button>
-      </div>
       <div class="tp-btns small">
         <button id="tReset">להתחיל מחדש ↺</button>
         <button id="tBack">חזרה להדמיה</button>
@@ -1029,15 +1030,23 @@ document.addEventListener('keydown', e => {
 const TASKS = [
   'פתחי את הקישור לדף הנסיעה במייל',
   'תני למרפאה לחתום על האיסוף: לחצי Clinic signs at pickup, מלאי את הטופס וחתמי',
-  'דלגי ליום המסירה (כפתור ⏭ למטה)',
-  'כבי את הקליטה (כפתור 📶 למטה), ותני למרפאה המקבלת לחתום על המסירה',
-  'החזירי את הקליטה (כפתור 📶), ותראי שהחתימה נשלחת לבד'
+  'חזרי לדף הנסיעה, ונעבור ליום המסירה',
+  'במרפאה המקבלת אין קליטה. תני לה לחתום על המסירה בכל זאת',
+  'חכי רגע: כשהקליטה חוזרת, החתימה נשלחת לבד'
 ];
-let S = null;
+let S = null, tryTimers = [];
+function later(fn, ms) { tryTimers.push(setTimeout(fn, ms)); }
+function toast(text, ms = 3200) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = text;
+  screenEl.appendChild(t);
+  setTimeout(() => t.classList.add('out'), ms); setTimeout(() => t.remove(), ms + 500);
+}
 function tryReset() {
-  S = { view: 'mail', pickup: 'no', delivery: 'locked', signal: true, waiting: null, opened: false, day: false, offlineSigned: false, sentAfter: false };
+  tryTimers.forEach(clearTimeout); tryTimers = [];
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  S = { view: 'mail', pickup: 'no', delivery: 'locked', signal: true, opened: false, day: false, offlineSigned: false, sentAfter: false };
   setStatus({ time: '18:20', light: false, signal: true });
-  $('#tSig').classList.remove('off'); tryLabels();
   $('#tpDone').hidden = true;
   tryRender();
 }
@@ -1045,9 +1054,23 @@ function tryTasks() {
   const done = [S.opened, S.pickup === 'ok', S.day, S.offlineSigned, S.sentAfter];
   const cur = done.indexOf(false);
   $('#tasks').innerHTML = TASKS.map((t, i) => `<li class="${done[i] ? 'ok' : ''}${i === cur ? ' cur' : ''}"><span class="c"></span><span>${t}</span></li>`).join('');
-  $('#tDay').classList.toggle('hl', cur === 2);
-  $('#tSig').classList.toggle('hl', cur === 3 && S.signal && S.delivery === 'no' || cur === 4 && !S.signal);
   if (cur === -1 && $('#tpDone').hidden) $('#tpDone').hidden = false;
+}
+function dayJump() {
+  S.day = true; S.delivery = 'no'; S.signal = false;
+  setStatus({ time: '13:05', signal: false });
+  S.view = 'trip'; tryRender();
+  toast('עברו יומיים. עכשיו את במרפאה המקבלת, ואין כאן קליטה', 3600);
+}
+function signalBack() {
+  later(() => {
+    S.signal = true; setStatus({ signal: true });
+    toast('הקליטה חזרה', 1800);
+    later(() => {
+      ['pickup', 'delivery'].forEach(k => { if (S[k] === 'wait') { S[k] = 'ok'; if (k === 'delivery') S.sentAfter = true; } });
+      tryRender();
+    }, 1300);
+  }, 4000);
 }
 function tripState() {
   return { pickup: S.pickup === 'wait' ? 'wait' : S.pickup, delivery: S.delivery };
@@ -1078,7 +1101,10 @@ function tryRender() {
   return v;
 }
 function docId(sec) { return `LP-CS-${T.seg}-${sec === 'pickup' ? 'P-7F3A9C21' : 'D-2B81E0D4'}`; }
-function go(view) { S.view = view; tryRender(); }
+function go(view) {
+  if (view === 'trip' && S.pickup === 'ok' && !S.day) return dayJump();
+  S.view = view; tryRender();
+}
 function scenesMailHtml() {
   return `<div class="mail"><div class="mail-top"><span>‹ Inbox</span><span>⌃ ⌄</span></div>
   <div class="scroll mailscroll"><div class="inner">
@@ -1125,44 +1151,19 @@ function trySignWire(v, sec) {
     btn.textContent = 'Saving...'; btn.classList.add('dis');
     if (!S.signal) {
       S[sec] = 'wait'; if (sec === 'delivery') S.offlineSigned = true;
-      setTimeout(() => go('done-' + sec), 500);
+      later(() => go("done-" + sec), 500); signalBack();
     } else {
       S[sec] = 'sending';
-      setTimeout(() => {
+      later(() => {
         const d = showNow(web(doneInner())); $('#dBack', d).onclick = () => go('trip'); S.view = 'done-' + sec;
-        setTimeout(() => { S[sec] = 'ok'; if (S.view === 'done-' + sec) setDone(d, 'sent', docId(sec)); tryTasks(); }, 1300);
+        later(() => { S[sec] = 'ok'; if (S.view === 'done-' + sec) setDone(d, 'sent', docId(sec)); tryTasks(); }, 1300);
       }, 500);
     }
   };
 }
-$('#tDay').onclick = () => {
-  if (S.delivery === 'locked') S.delivery = 'no';
-  S.day = true; setStatus({ time: '13:05' });
-  if (S.view === 'mail') S.opened = true;
-  S.view = 'trip'; tryRender();
-};
-$('#tSig').onclick = () => {
-  S.signal = !S.signal;
-  setStatus({ signal: S.signal });
-  tryLabels();
-  $('#tSig').classList.toggle('off', !S.signal);
-  if (S.signal) {
-    setTimeout(() => {
-      let changed = false;
-      ['pickup', 'delivery'].forEach(k => { if (S[k] === 'wait') { S[k] = 'ok'; changed = true; if (k === 'delivery' && S.offlineSigned) S.sentAfter = true; } });
-      if (changed) tryRender();
-    }, 1200);
-  }
-  tryTasks();
-};
 $('#tReset').onclick = tryReset;
-function tryLabels() {
-  const m = isMobile(), on = !S || S.signal;
-  $('#tDay').textContent = m ? '⏭ מסירה' : 'דלגי ליום המסירה ⏭';
-  $('#tSig').textContent = m ? (on ? '📶 יש קליטה' : '✕ אין קליטה') : (on ? 'קליטה: יש 📶' : 'קליטה: אין ✕');
-  $('#tReset').textContent = m ? '↺ מחדש' : 'להתחיל מחדש ↺';
-  $('#tBack').textContent = m ? 'יציאה' : 'חזרה להדמיה';
-}
+$('#tpRestart').onclick = tryReset;
+function tryLabels() {}
 function enterTry() {
   token++; paused = false; callout(''); fingerHide(); kbd(false); monitor(false); phonePose();
   $('#intro').hidden = true; $('#outro').hidden = true;
@@ -1172,6 +1173,7 @@ function enterTry() {
   tryReset(); fit();
 }
 function exitTry() {
+  tryTimers.forEach(clearTimeout); tryTimers = []; document.querySelectorAll('.toast').forEach(x => x.remove());
   document.body.classList.remove('trymode'); stage.classList.remove('try');
   $('#trypanel').hidden = true;
   history.replaceState(null, '', location.pathname + location.search);
