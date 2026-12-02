@@ -1,0 +1,1187 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>מערכת החתימות של השליחים · הדמיה</title>
+<style>
+:root{--navy:#004E89;--pink:#EF466F;--ink:#1d2b3a;--muted:#5b6b7b;--line:#dfe6ee;--bg:#f5f8fb}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.6 "Segoe UI",Arial,sans-serif;color:var(--ink);background:radial-gradient(1100px 700px at 25% 15%,#e6eff8 0%,#f5f8fb 55%,#eef2f7 100%);overflow:hidden}
+
+/* ---------- page layout ---------- */
+.top{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;border-bottom:1px solid rgba(0,78,137,.08);background:rgba(255,255,255,.6);backdrop-filter:blur(6px)}
+.top .brand{display:flex;align-items:center;gap:14px;font-weight:700;color:var(--navy);font-size:17px}
+.top .brand svg{height:26px;width:auto}
+.top .brand .sep{width:1px;height:22px;background:var(--line)}
+.top .sub{font-size:13px;color:var(--muted);font-weight:400}
+.layout{display:grid;grid-template-columns:400px 1fr;height:calc(100% - 64px)}
+.panel{padding:26px 30px 20px;display:flex;flex-direction:column;gap:16px;border-left:1px solid rgba(0,78,137,.08);background:rgba(255,255,255,.55);overflow:auto}
+.stagewrap{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+
+/* ---------- panel ---------- */
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.steps li{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;font-size:14.5px;color:var(--muted);cursor:pointer;transition:background .25s,color .25s}
+.steps li:hover{background:rgba(0,78,137,.05)}
+.steps li .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:#e8eef4;color:var(--muted);transition:all .3s}
+.steps li.done .n{background:#e7f6ee;color:#14874b}
+.steps li.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 2px 10px rgba(0,40,80,.07)}
+.steps li.on .n{background:var(--pink);color:#fff;transform:scale(1.08)}
+.explain{background:#fff;border-radius:16px;padding:20px 20px 18px;box-shadow:0 6px 24px rgba(0,40,80,.08);border:1px solid var(--line);min-height:210px}
+.explain .kicker{font-size:12.5px;font-weight:700;color:var(--pink);letter-spacing:.02em}
+.explain h2{margin:2px 0 8px;font-size:21px;color:var(--navy);line-height:1.35}
+.explain p{margin:0;font-size:15.5px;line-height:1.7}
+.explain .tag{display:inline-block;margin-top:12px;font-size:13px;font-weight:600;background:#fff4d6;color:#8a5a00;border-radius:999px;padding:3px 12px}
+.explain .tag[hidden]{display:none}
+.explain.swap{animation:swap .5s ease}
+@keyframes swap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.controls{display:flex;gap:8px;align-items:center}
+.controls button{font:inherit;font-size:14px;border:1px solid #c9d4df;background:#fff;color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;transition:all .2s}
+.controls button:hover{border-color:var(--navy);color:var(--navy)}
+.controls .play{background:var(--navy);border-color:var(--navy);color:#fff;min-width:96px;font-weight:600}
+.controls .play:hover{color:#fff;background:#003d6c}
+.controls .speed{margin-right:auto}
+.bar-prog{height:4px;border-radius:4px;background:#e3eaf1;overflow:hidden}
+.bar-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--navy),var(--pink));transition:width .5s ease}
+.note-small{font-size:12.5px;color:var(--muted);margin-top:auto;line-height:1.6}
+.panel>*{flex-shrink:0}
+
+/* ---------- stage ---------- */
+.stage{position:relative;display:flex;align-items:flex-end;padding-bottom:16px;justify-content:center;gap:0;width:1000px;height:900px;transform-origin:center center;direction:ltr}
+.devicewrap{position:relative;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.phone{position:relative;width:380px;height:800px;border-radius:58px;background:linear-gradient(145deg,#1b2633,#0b121b);padding:12px;box-shadow:0 40px 80px rgba(0,30,60,.28),0 0 0 2px #2a3a4c inset,0 0 0 1px #000;transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+.phone::before{content:"";position:absolute;right:-3px;top:170px;width:4px;height:80px;border-radius:2px;background:#1b2633}
+.phone.handoff{transform:rotate(-7deg) translateX(-26px) translateY(10px)}
+.phone.handback{transform:rotate(5deg) translateX(18px)}
+.screen{position:relative;width:100%;height:100%;border-radius:46px;overflow:hidden;background:#fff;pointer-events:none;user-select:none}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#000;z-index:40}
+.status{position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font:600 15px -apple-system,"Segoe UI",sans-serif;z-index:30;color:#000;transition:color .3s}
+.status.light{color:#fff}
+.status .icons{display:flex;gap:6px;align-items:center}
+.sig{display:flex;gap:2px;align-items:flex-end;height:12px}
+.sig i{width:3px;background:currentColor;border-radius:1px;transition:opacity .4s}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}.sig i:nth-child(3){height:9px}.sig i:nth-child(4){height:12px}
+.status.nosig .sig i{opacity:.22}
+.nosvc{font-size:12.5px;font-weight:600;display:none}
+.status.nosig .sig::after{content:"✕";font-size:9px;margin-left:2px;line-height:1}
+.status.nosig .wifi{display:none}
+.batt{width:24px;height:12px;border:1.5px solid currentColor;border-radius:3.5px;position:relative;opacity:.9}
+.batt::after{content:"";position:absolute;inset:1.5px;right:5px;background:currentColor;border-radius:1px}
+.app{position:absolute;inset:0}
+.view{position:absolute;inset:0;opacity:0;transform:translateX(30px);transition:opacity .4s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+.view.fade{transform:scale(.985)}
+.view.up{transform:translateY(40px)}
+.view.in{opacity:1;transform:none}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#111;z-index:35;opacity:.85}
+.scroll{position:absolute;left:0;right:0;bottom:0;overflow:hidden}
+
+/* finger */
+.finger{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(29,43,58,.28);border:2px solid rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:60;opacity:0;transition:opacity .3s,width .12s,height .12s,margin .12s,background .12s}
+.finger.show{opacity:1}
+.finger.down{width:38px;height:38px;margin:-19px 0 0 -19px;background:rgba(239,70,111,.45)}
+.ripple{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid rgba(239,70,111,.8);z-index:59;animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.tapped{filter:brightness(.88);transform:scale(.98);transition:transform .1s,filter .1s}
+
+/* keyboard */
+.kbd{position:absolute;left:0;right:0;bottom:0;height:250px;background:#d1d5db;z-index:50;transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1);padding:8px 4px 30px;display:flex;flex-direction:column;gap:9px}
+.kbd.show{transform:none}
+.kbd .r{display:flex;justify-content:center;gap:5px}
+.kbd .k{width:31px;height:42px;border-radius:6px;background:#fff;box-shadow:0 1px 0 #8a8f98;display:grid;place-items:center;font:400 19px -apple-system,"Segoe UI",sans-serif;color:#111;transition:background .08s,transform .08s}
+.kbd .k.hit{background:#aeb4be;transform:translateY(-2px)}
+.kbd .k.wide{width:180px;font-size:14px}
+.kbd .k.fn{width:44px;background:#aeb4be;font-size:14px}
+
+/* ---------- browser chrome ---------- */
+.chrome{position:absolute;top:0;left:0;right:0;height:96px;background:#f2f2f7;border-bottom:1px solid #d7dbe0;z-index:5}
+.chrome .url{position:absolute;left:14px;right:14px;bottom:10px;height:36px;border-radius:11px;background:#e4e5ea;display:flex;align-items:center;justify-content:center;gap:6px;font:500 14.5px -apple-system,"Segoe UI",sans-serif;color:#1c1c1e}
+.chrome .url .lk{font-size:11px;opacity:.7}
+.chrome .load{position:absolute;left:0;bottom:-1px;height:2.5px;background:#0a84ff;width:0}
+.webscroll{top:96px}
+.site{font:16px/1.55 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);min-height:100%}
+.site header{background:#fff;border-bottom:1px solid var(--line)}
+.site .bar{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.site .bar svg{width:132px;height:auto}
+.site .secure{font-size:12px;color:var(--muted);white-space:nowrap}
+.site main{padding:20px 14px 30px}
+.site h1{font-size:22px;color:var(--navy);margin:0 0 6px;line-height:1.3}
+.site .lead{color:var(--muted);margin:0 0 18px;font-size:15px}
+.site .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.site .step{font-size:12.5px;color:var(--pink);font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px}
+.site label{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
+.site input[type=text],.site textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid #c9d4df;border-radius:8px;background:#fff;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+.site textarea{resize:none}
+.site .focus{border-color:var(--navy)!important;box-shadow:0 0 0 3px rgba(0,78,137,.15)}
+.site .row{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:16px}
+.site .field{margin-bottom:16px}
+.site .req{color:var(--pink);margin-left:2px}
+.site .pad{position:relative;border:2px dashed #c9d4df;border-radius:10px;background:#fbfcfe;height:170px}
+.site .pad svg{position:absolute;inset:0;width:100%;height:100%}
+.site .pad .hint{position:absolute;left:16px;bottom:12px;font-size:13px;color:#9aa8b6;transition:opacity .3s}
+.site .pad .clear{position:absolute;right:10px;top:10px;font-size:13px;color:var(--navy);text-decoration:underline}
+.site .agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:16px 0 0;font-weight:400}
+.site .cb{flex:none;width:20px;height:20px;margin-top:2px;border:1.5px solid #8a97a5;border-radius:4px;background:#fff;display:grid;place-items:center;color:#fff;font-size:14px;transition:all .2s}
+.site .cb.on{background:var(--navy);border-color:var(--navy)}
+.site .submit{margin-top:20px;width:100%;font:inherit;font-weight:700;font-size:17px;color:#fff;background:var(--pink);border:0;border-radius:10px;padding:15px;text-align:center;transition:background .3s}
+.site .submit.dis{background:#f3a9bb}
+.site .fine{font-size:12.5px;color:var(--muted);margin-top:12px}
+.site footer{text-align:center;font-size:12px;color:var(--muted);padding:0 16px 40px}
+.site .center{text-align:center}
+.site .tick{width:64px;height:64px;border-radius:50%;background:#e7f6ee;color:#14874b;font-size:36px;line-height:64px;margin:6px auto 14px;transition:background .4s,color .4s}
+.site .tick.wait{background:#fff4d6;color:#8a5a00;font-size:30px}
+.site .btn{display:inline-block;margin-top:10px;color:#fff;background:var(--navy);padding:12px 22px;border-radius:10px;font-weight:600}
+.site .hand h2,.site .det h2{font-size:19px;color:var(--navy);margin:0 0 4px}
+.site .det h2{margin-bottom:10px}
+.site .sec{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.site .sec.first{border-top:0}
+.site .sec .what{font-weight:700}
+.site .sec .who{font-size:14px;color:var(--muted)}
+.site .chip{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;margin-left:6px;vertical-align:1px;transition:all .3s}
+.site .chip.ok{background:#e7f6ee;color:#14874b}.site .chip.no{background:#fdecef;color:#b3261e}.site .chip.wait{background:#fff4d6;color:#8a5a00}
+.site .chip.plain{background:#eef2f6;color:var(--muted)}
+.site .chip.pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+.site .go{display:inline-block;color:#fff;background:var(--navy);padding:11px 16px;border-radius:10px;font-weight:600;font-size:15px}
+.site .go.off{background:#b9c3cd;color:#f4f6f8}
+.site .opens{width:100%;font-size:13.5px;color:var(--muted);text-align:right}
+.site .det h3{font-size:15px;margin:14px 0 4px;color:var(--navy)}
+.site .det dl{display:grid;grid-template-columns:7.2em 1fr;gap:3px 12px;margin:0;font-size:15px}
+.site .det dt{color:var(--muted)}.site .det dd{margin:0;word-break:break-word}
+.site .det a{color:var(--navy)}
+.glow{animation:glow 1.6s ease-in-out 2}
+@keyframes glow{50%{box-shadow:0 0 0 4px rgba(239,70,111,.35);border-radius:10px}}
+
+/* ---------- mail ---------- */
+.mail{position:absolute;inset:0;background:#fff;font-family:-apple-system,"Segoe UI",sans-serif}
+.mail-top{position:absolute;top:50px;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:#0a84ff;font-size:17px;border-bottom:1px solid #eee;background:#fff;z-index:2}
+.mailscroll{top:94px;padding:16px 18px 40px;font-size:15px;line-height:1.55;color:#1c1c1e}
+.mailscroll .inner{will-change:transform}
+.m-from{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.m-from .muted{color:#8e8e93;font-size:13px}
+.m-time{margin-left:auto;color:#8e8e93;font-size:13px}
+.m-subj{font-size:19px;margin:0 0 14px;line-height:1.3}
+.mailscroll p{margin:0 0 12px}
+.m-link{color:#0a64d2;text-decoration:underline;font-weight:600;display:inline-block;padding:2px 0}
+.m-att{display:flex;align-items:center;gap:10px;border:1px solid #e5e5ea;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:6px}
+.m-att .ic{width:34px;height:40px;border-radius:5px;background:#2b579a;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+
+/* ---------- lock screen ---------- */
+.lock{position:absolute;inset:0;background:radial-gradient(500px 500px at 30% 20%,#3a6ea5,#13263f 60%,#0a1424);color:#fff;font-family:-apple-system,"Segoe UI",sans-serif;text-align:center}
+.lock .date{margin-top:92px;font-size:18px;font-weight:500;opacity:.9}
+.lock .clock{font-size:86px;font-weight:600;line-height:1;margin-top:2px;letter-spacing:-2px}
+.notif{position:absolute;left:12px;right:12px;top:300px;background:rgba(245,245,247,.82);backdrop-filter:blur(20px);color:#111;border-radius:20px;padding:12px 14px;text-align:left;display:flex;gap:10px;opacity:0;transform:translateY(-30px) scale(.96);transition:all .55s cubic-bezier(.2,1.2,.4,1)}
+.notif.show{opacity:1;transform:none}
+.notif .wa{width:38px;height:38px;border-radius:10px;background:#25d366;display:grid;place-items:center;flex:none}
+.notif b{font-size:14.5px}.notif .t{font-size:13px;color:#555;float:right}
+.notif .m{font-size:14px;line-height:1.35;margin-top:1px}
+
+/* ---------- whatsapp ---------- */
+.wa-app{position:absolute;inset:0;background:#efeae2;font-family:-apple-system,"Segoe UI",sans-serif}
+.wa-top{position:absolute;top:0;left:0;right:0;height:104px;background:#f6f6f6;border-bottom:1px solid #ddd;display:flex;align-items:flex-end;padding:0 12px 10px;gap:10px;z-index:3}
+.wa-top .back{color:#0a84ff;font-size:26px;line-height:1}
+.wa-top .gav{width:36px;height:36px;border-radius:50%;background:#cfd8e3;display:grid;place-items:center;font-weight:700;color:#4a5a6a;font-size:13px}
+.wa-top b{font-size:16px;display:block;line-height:1.2}
+.wa-top span{font-size:12.5px;color:#888}
+.wa-body{position:absolute;top:104px;left:0;right:0;bottom:60px;padding:14px 10px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1px);background-size:14px 14px}
+.daychip{align-self:center;background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;color:#555;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.bub{max-width:86%;background:#fff;border-radius:10px;border-top-left-radius:2px;padding:6px 9px 18px;font-size:14.5px;line-height:1.42;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.1);opacity:0;transform:translateY(16px) scale(.96);transform-origin:left bottom;transition:all .45s cubic-bezier(.2,1.2,.4,1)}
+.bub.show{opacity:1;transform:none}
+.bub .who{color:#1f7aec;font-weight:600;font-size:13px}
+.bub .tm{position:absolute;right:8px;bottom:3px;font-size:11px;color:#8a8a8a}
+.bub a{color:#027eb5;text-decoration:underline;word-break:break-all}
+.doc{display:flex;align-items:center;gap:9px;background:#f5f6f6;border-radius:8px;padding:9px;margin:4px 0 6px}
+.doc .pdf{width:30px;height:36px;border-radius:4px;background:#e2463a;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;flex:none}
+.doc .fn{font-size:12.5px;line-height:1.3;word-break:break-all}
+.doc .fn small{display:block;color:#888;font-size:11px}
+.wa-input{position:absolute;left:0;right:0;bottom:0;height:60px;background:#f6f6f6;border-top:1px solid #ddd;display:flex;align-items:center;padding:0 12px 12px;gap:10px}
+.wa-input div{flex:1;height:34px;border-radius:17px;background:#fff;border:1px solid #e2e2e2}
+
+/* ---------- monitor (monday, illustrative) ---------- */
+.monwrap{align-self:center;width:0;opacity:0;overflow:hidden;transition:width .9s cubic-bezier(.2,.8,.2,1),opacity .6s;flex:none}
+.stage.withmon .monwrap{width:580px;opacity:1}
+.monitor{margin-left:44px;width:536px;font-family:"Segoe UI",Arial,sans-serif}
+.mon-screen{background:#1b2633;border-radius:16px;padding:10px;box-shadow:0 30px 60px rgba(0,30,60,.22)}
+.mon-inner{background:#f6f7fb;border-radius:8px;height:540px;overflow:hidden;position:relative}
+.mon-stand{width:120px;height:40px;margin:0 auto;background:linear-gradient(#c7ced6,#aab3bd);clip-path:polygon(25% 0,75% 0,90% 100%,10% 100%)}
+.mon-base{width:200px;height:8px;margin:0 auto;border-radius:4px;background:#aab3bd}
+.mon-top{height:40px;background:#fff;border-bottom:1px solid #e6e9ef;display:flex;align-items:center;padding:0 14px;gap:10px;font-size:13px;color:#323338}
+.mon-top .dots{display:flex;gap:5px}.mon-top .dots i{width:9px;height:9px;border-radius:50%;background:#e2e4ea}
+.mon-top b{font-size:14px}
+.mon-top .ill{margin-left:auto;font-size:11px;color:#8a8fa0;background:#f0f1f5;border-radius:6px;padding:2px 8px}
+.mon-body{padding:14px}
+.mon-title{font-size:16px;font-weight:700;color:#323338;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.mon-title small{font-weight:400;color:#8a8fa0;font-size:12px}
+.mtable{background:#fff;border-radius:8px;border:1px solid #e6e9ef;font-size:12.5px;overflow:hidden}
+.mtable .h,.mtable .r{display:grid;grid-template-columns:1.6fr 1fr 1.25fr;align-items:center}
+.mtable .h{background:#fafbfc;color:#676879;font-weight:600}
+.mtable .h div,.mtable .r div{padding:8px 10px;border-left:1px solid #eef0f4}
+.mtable .h div:first-child,.mtable .r div:first-child{border-left:0}
+.mtable .r{border-top:1px solid #eef0f4;min-height:44px}
+.mtable .r div:first-child{border-left:4px solid #579bfc}
+.st{display:block;text-align:center;color:#fff;border-radius:4px;padding:4px 0;font-weight:600;font-size:12px}
+.filechip{display:inline-flex;align-items:center;gap:5px;background:#fdecef;border:1px solid #f7c3cf;border-radius:6px;padding:2px 7px;font-size:11.5px;color:#b3261e;opacity:0;transform:scale(.5);transition:all .5s cubic-bezier(.3,1.6,.5,1)}
+.filechip.show{opacity:1;transform:none}
+.updates{margin-top:12px;background:#fff;border:1px solid #e6e9ef;border-radius:8px;padding:12px;min-height:150px}
+.updates .uh{font-size:12px;color:#676879;font-weight:600;margin-bottom:8px}
+.upd{border:1px solid #eef0f4;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.55;opacity:0;transform:translateY(10px);transition:all .5s ease;margin-bottom:8px}
+.upd.show{opacity:1;transform:none}
+.upd .by{display:flex;align-items:center;gap:7px;font-size:12px;color:#676879;margin-bottom:5px}
+.upd .by i{width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-style:normal;font-size:9px;display:grid;place-items:center;font-weight:700}
+.upd .typed{white-space:pre-wrap;color:#323338}
+.mailprev{position:absolute;right:16px;bottom:16px;width:300px;background:#fff;border-radius:12px;box-shadow:0 14px 40px rgba(0,30,60,.25);padding:14px;font-size:12.5px;opacity:0;transform:translateY(30px);transition:all .6s cubic-bezier(.2,1.1,.4,1)}
+.mailprev.show{opacity:1;transform:none}
+.mailprev .mh{font-weight:700;color:#323338;font-size:13.5px;margin-bottom:6px}
+.mailprev .kv{color:#676879}
+.mailprev .ln{height:7px;border-radius:4px;background:#eceef3;margin:7px 0}
+.mailprev .att{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.mailprev .att span{background:#fdecef;color:#b3261e;border-radius:6px;padding:2px 7px;font-size:11px}
+.mailprev .badge{display:inline-block;background:#e7f6ee;color:#14874b;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;margin-bottom:6px}
+
+/* ---------- try it yourself ---------- */
+.ov-card .link{margin-top:12px;font:inherit;font-size:15px;background:none;border:0;color:var(--navy);text-decoration:underline;cursor:pointer}
+.trypanel{background:#fff;border-radius:16px;padding:18px 18px 16px;box-shadow:0 6px 24px rgba(0,40,80,.08);border:1px solid var(--line)}
+.trypanel[hidden]{display:none}
+.trypanel .kicker{font-size:12.5px;font-weight:700;color:var(--pink)}
+.trypanel h2{margin:2px 0 6px;font-size:21px;color:var(--navy)}
+.tp-lead{margin:0 0 12px;font-size:14.5px;color:var(--muted);line-height:1.6}
+.tasks{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
+.tasks li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;padding:8px 10px;border-radius:10px;color:var(--muted);transition:all .3s}
+.tasks li .c{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #c9d4df;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;transition:all .3s;margin-top:1px}
+.tasks li.cur{background:#fdf0f3;color:var(--ink);font-weight:600}
+.tasks li.cur .c{border-color:var(--pink)}
+.tasks li.ok{color:var(--ink)}
+.tasks li.ok .c{background:#14874b;border-color:#14874b}
+.tasks li.ok .c::after{content:"✓"}
+.tp-done{background:#e7f6ee;color:#14874b;border-radius:12px;padding:10px 12px;font-size:14.5px;font-weight:600;margin-bottom:12px;animation:swap .5s ease}
+.tp-done[hidden]{display:none}
+.tp-btns{display:flex;gap:8px;margin-top:8px}
+.tp-btns button{flex:1;font:inherit;font-size:14px;font-weight:600;border:1px solid #c9d4df;background:#fff;color:var(--ink);border-radius:10px;padding:9px 8px;cursor:pointer;transition:all .2s}
+.tp-btns button:hover{border-color:var(--navy);color:var(--navy)}
+.tp-btns button.hl{background:var(--navy);border-color:var(--navy);color:#fff;animation:nudge 1.6s ease-in-out infinite}
+.tp-btns button.off{background:#fdecef;border-color:#f5b8c6;color:#b3261e}
+.tp-btns.small button{font-weight:400;font-size:13px;color:var(--muted)}
+@keyframes nudge{50%{box-shadow:0 0 0 5px rgba(0,78,137,.18)}}
+body.trymode .explain,body.trymode .controls,body.trymode .steps,body.trymode .bar-prog,body.trymode .note-small{display:none}
+.stage.try .screen{pointer-events:auto;user-select:auto}
+.stage.try .scroll{overflow-y:auto;height:auto!important;-webkit-overflow-scrolling:touch}
+.stage.try .scroll>*{transform:none!important}
+.stage.try .finger,.stage.try .kbd{display:none}
+.stage.try .callout{display:none}
+.stage.try a,.stage.try .go,.stage.try .submit,.stage.try .cb,.stage.try .m-link,.stage.try .btn,.stage.try .clear{cursor:pointer}
+.stage.try .go.off{cursor:not-allowed}
+.stage.try .site .pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.stage.try .site .err{display:none;margin-top:12px;color:#b3261e;font-size:14px;font-weight:600}
+.stage.try .site .err.show{display:block}
+
+/* ---------- phone layout ---------- */
+@media (max-width:760px){
+  body{overflow:hidden}
+  .top{height:50px;padding:0 14px}
+  .top>.sub{display:none}
+  .top .brand{font-size:15px;gap:10px}
+  .top .brand svg{height:22px}
+  .layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;height:calc(100vh - 50px);height:calc(100dvh - 50px)}
+  .stagewrap{order:1}
+  .panel{order:2;border-left:0;border-top:1px solid rgba(0,78,137,.1);padding:10px 14px calc(12px + env(safe-area-inset-bottom));gap:10px;max-height:46vh;max-height:46dvh;background:rgba(255,255,255,.92)}
+  .steps,.note-small{display:none}
+  .explain{min-height:0;padding:12px 14px;border-radius:14px;box-shadow:none}
+  .explain .kicker{font-size:12px}
+  .explain h2{font-size:17px;margin:0 0 4px}
+  .explain p{font-size:13.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+  .explain.open p{-webkit-line-clamp:unset;display:block}
+  .explain .more{display:block;font-size:12.5px;color:var(--navy);font-weight:600;margin-top:2px;cursor:pointer}
+  .explain.open .more,.explain .more[hidden]{display:none}
+  .top .brand{white-space:nowrap;font-size:13.5px}
+  .top .brand .sep,.top .brand .sub{display:none}
+  .stage.mobile{padding-bottom:4px}
+  .explain .tag{font-size:12px;margin-top:8px}
+  .controls{gap:6px}
+  .controls button{padding:9px 10px;font-size:14px;flex:1}
+  .controls .play{flex:1.4;min-width:0}
+  .controls .speed{margin-right:0}
+  .stage.mobile.withmon .devicewrap{display:none}
+  .stage.try.mobile{width:100%;height:100%;padding:0;transform:none!important}
+  .stage.try.mobile .devicewrap{width:100%;height:100%}
+  .stage.try.mobile .phone{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none;background:#fff}
+  .stage.try.mobile .phone::before,.stage.try.mobile .island,.stage.try.mobile .homebar{display:none}
+  .stage.try.mobile .screen{border-radius:0}
+  .stage.try.mobile .status{height:30px;padding:0 14px;font-size:13px;background:#f2f2f7}
+  .stage.try.mobile .chrome{top:30px;height:48px}
+  .stage.try.mobile .webscroll{top:78px}
+  .stage.try.mobile .mail-top{top:30px}
+  .stage.try.mobile .mailscroll{top:74px}
+  .trypanel{padding:10px 12px;box-shadow:none}
+  .trypanel h2,.tp-lead{display:none}
+  .tasks{margin:2px 0 4px}
+  .tasks li{display:none;padding:6px 8px;font-size:14px}
+  .tasks li.cur{display:flex}
+  .tp-done{font-size:13.5px;margin-bottom:6px}
+  .tp-btns{margin-top:6px}
+  .tp-btns button{padding:8px 6px;font-size:13px}
+  .stage.mobile .monitor{margin-left:0}
+  .ov-card{padding:24px 20px;margin:0 16px;border-radius:18px}
+  .ov-card h1{font-size:22px}
+  .ov-card p{font-size:15px}
+  .ov-card li{font-size:14.5px}
+}
+
+/* ---------- callouts on stage ---------- */
+.callout{position:absolute;top:22px;left:50%;transform:translate(-50%,-10px);background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 18px;font:600 15px "Segoe UI",Arial,sans-serif;color:var(--navy);box-shadow:0 10px 30px rgba(0,30,60,.15);opacity:0;transition:all .45s ease;white-space:nowrap;direction:rtl;z-index:80}
+.callout.show{opacity:1;transform:translate(-50%,0)}
+.callout .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pink);margin-left:8px;vertical-align:1px}
+
+/* ---------- overlays ---------- */
+.overlay{position:absolute;inset:0;z-index:100;display:grid;place-items:center;background:rgba(245,248,251,.82);backdrop-filter:blur(8px);transition:opacity .5s}
+.overlay[hidden]{display:none}
+.ov-card{background:#fff;border-radius:22px;padding:36px 40px;max-width:520px;text-align:center;box-shadow:0 30px 80px rgba(0,30,60,.18);border:1px solid var(--line)}
+.ov-card h1{color:var(--navy);margin:0 0 10px;font-size:28px;line-height:1.3}
+.ov-card p{margin:0 0 8px;color:var(--muted);font-size:16px}
+.ov-card .big{margin-top:18px;font:inherit;font-weight:700;font-size:17px;background:var(--pink);color:#fff;border:0;border-radius:12px;padding:13px 30px;cursor:pointer;box-shadow:0 8px 20px rgba(239,70,111,.35);transition:transform .2s}
+.ov-card .big:hover{transform:translateY(-2px)}
+.ov-card ul{list-style:none;padding:0;margin:14px 0 0;text-align:right}
+.ov-card li{padding:6px 0;font-size:15.5px;border-bottom:1px solid #f0f3f6}
+.ov-card li:last-child{border-bottom:0}
+.ov-card li::before{content:"✓";color:#14874b;font-weight:700;margin-left:10px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">
+    <svg id="toplogo" viewBox="0 0 196 39"></svg>
+    <span class="sep"></span>
+    <span>מערכת החתימות של השליחים <span class="sub">· הדמיה</span></span>
+  </div>
+  <div class="sub">המסכים בטלפון הם המסכים של המערכת. השמות והפרטים להמחשה בלבד</div>
+</div>
+
+<div class="layout">
+  <aside class="panel">
+    <div class="trypanel" id="trypanel" hidden>
+      <div class="kicker">נסי בעצמך</div>
+      <h2>עכשיו את השליחה</h2>
+      <p class="tp-lead">הטלפון אמיתי ללחיצות: אפשר להקליד, לחתום באצבע או בעכבר ולגלול. שום דבר לא נשמר ולא נשלח באמת.</p>
+      <ol class="tasks" id="tasks"></ol>
+      <div class="tp-done" id="tpDone" hidden>כל הכבוד, עברת את כל התהליך. בחיים האמיתיים, בשלב הזה שני הטפסים החתומים כבר במאנדיי, והלקוח קיבל מייל.</div>
+      <div class="tp-btns">
+        <button id="tDay">דלגי ליום המסירה ⏭</button>
+        <button id="tSig">קליטה: יש 📶</button>
+      </div>
+      <div class="tp-btns small">
+        <button id="tReset">להתחיל מחדש ↺</button>
+        <button id="tBack">חזרה להדמיה</button>
+      </div>
+    </div>
+    <div class="bar-prog"><i id="prog"></i></div>
+    <div class="explain" id="explain">
+      <div class="kicker" id="kicker"></div>
+      <h2 id="etitle"></h2>
+      <p id="etext"></p>
+      <span class="more" id="emore" hidden>להמשך ההסבר</span>
+      <span class="tag" id="etag" hidden></span>
+    </div>
+    <div class="controls">
+      <button id="bPrev" title="השלב הקודם">→ הקודם</button>
+      <button id="bPlay" class="play">השהה ❚❚</button>
+      <button id="bNext" title="השלב הבא">הבא ←</button>
+      <button id="bSpeed" class="speed" title="מהירות">מהירות 1x</button>
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <div class="note-small">מסך המאנדיי בהדמיה הוא להמחשה של מה שקורה ברקע, ולא צילום מסך. אפשר ללחוץ על כל שלב ברשימה כדי לקפוץ אליו.</div>
+  </aside>
+
+  <section class="stagewrap" id="stagewrap">
+    <div class="stage" id="stage">
+      <div class="callout" id="callout"><span class="dot"></span><span id="calloutText"></span></div>
+      <div class="devicewrap">
+        <div class="phone" id="phone">
+          <div class="screen" id="screen">
+            <div class="island"></div>
+            <div class="status" id="status">
+              <span id="clock">09:41</span>
+              <span class="icons">
+                <span class="nosvc">No Service</span>
+                <span class="sig"><i></i><i></i><i></i><i></i></span>
+                <svg class="wifi" width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0L8 11.5Zm-4-4.1L2.5 5.9a7.8 7.8 0 0 1 11 0L12 7.4a5.7 5.7 0 0 0-8 0ZM.9 4.3-.6 2.8a12.2 12.2 0 0 1 17.2 0l-1.5 1.5a10.1 10.1 0 0 0-14.2 0Z" fill="currentColor"/></svg>
+                <span class="batt"></span>
+              </span>
+            </div>
+            <div class="app" id="app"></div>
+            <div class="kbd" id="kbd"></div>
+            <div class="finger" id="finger"></div>
+            <div class="homebar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="monwrap">
+        <div class="monitor">
+          <div class="mon-screen"><div class="mon-inner" id="mon"></div></div>
+          <div class="mon-stand"></div><div class="mon-base"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="intro">
+      <div class="ov-card">
+        <h1>חתימות המרפאות עוברות לטלפון של השליח</h1>
+        <p>בלי טפסים מודפסים, בלי לצלם ובלי להעלות לקבוצה.</p>
+        <p>ההדמיה מראה את כל הדרך: מהמייל לשליח ועד שהטופס החתום נכנס למאנדיי.</p>
+        <button class="big" id="bStart">התחילי את ההדמיה ▶</button>
+        <div><button class="link" id="bTry0">או לדלג ולנסות בעצמך כשליחה</button></div>
+      </div>
+    </div>
+    <div class="overlay" id="outro" hidden>
+      <div class="ov-card">
+        <h1>זה כל התהליך</h1>
+        <ul>
+          <li>השליח מקבל קישור אחד, במייל ובוואטסאפ</li>
+          <li>המרפאה חותמת באצבע על הטלפון שלו</li>
+          <li>עובד גם בלי קליטה</li>
+          <li>ה-PDF החתום נכנס לבד למשלוח ולכרטיס הלקוח</li>
+          <li>בסוף המשלוח הלקוח מקבל מייל עם כל הטפסים</li>
+        </ul>
+        <button class="big" id="bTry">עכשיו תורך: נסי בעצמך כשליחה ←</button>
+        <div><button class="link" id="bAgain">לצפות שוב בהדמיה ↺</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ================= data ================= */
+const LOGO_INNER = `<path d="M50.619 31.236V7.115h4.455v20.324h9.94v3.797H50.62ZM67.645 31.236V13.074h4.419v18.162h-4.42Zm2.228-21.092c-.78 0-1.42-.23-1.901-.688-.484-.458-.729-1.073-.729-1.832 0-.758.245-1.344.727-1.813.481-.47 1.12-.706 1.901-.706.78 0 1.42.239 1.902.706.483.47.726 1.081.726 1.813s-.245 1.374-.728 1.832c-.482.455-1.122.688-1.902.688h.004ZM77.056 31.236V16.615h-2.668v-3.352l2.668-.166v-1.78c0-1.276.207-2.415.612-3.386a4.897 4.897 0 0 1 1.962-2.315c.89-.557 2.066-.838 3.492-.838.66 0 1.29.062 1.867.185.554.118 1.031.26 1.417.425l.134.056-.895 3.191-.158-.044a6.97 6.97 0 0 0-1.854-.273c-.694 0-1.231.233-1.598.69-.373.466-.562 1.218-.562 2.237v1.83h3.508v3.54h-3.508v14.62h-4.419.002ZM94.895 31.675c-1.667 0-3.198-.38-4.548-1.127-1.352-.75-2.435-1.846-3.221-3.258-.784-1.41-1.184-3.131-1.184-5.115 0-1.984.406-3.667 1.202-5.079.796-1.41 1.85-2.52 3.127-3.291 1.278-.775 2.636-1.168 4.04-1.168 1.62 0 3.013.37 4.134 1.095 1.121.726 1.978 1.751 2.544 3.045.563 1.288.85 2.796.85 4.485 0 .392-.018.783-.056 1.162a8.166 8.166 0 0 1-.12.86l-.029.13H90.179c.13.871.37 1.621.714 2.235.5.89 1.153 1.547 1.948 1.95.796.405 1.673.61 2.601.61.765 0 1.499-.108 2.179-.325a8.86 8.86 0 0 0 1.917-.873l.149-.09 1.488 2.742-.12.084a11.007 11.007 0 0 1-2.819 1.393 10.57 10.57 0 0 1-3.341.535Zm3.109-11.327c-.016-1.33-.321-2.38-.909-3.115-.598-.75-1.498-1.13-2.676-1.13-.708 0-1.404.199-2.066.588-.662.39-1.22 1.033-1.659 1.912-.244.49-.419 1.077-.521 1.745H98.004ZM105.392 31.236V7.115h7.636c1.781 0 3.392.234 4.786.7 1.404.467 2.528 1.256 3.342 2.34.814 1.088 1.228 2.584 1.228 4.452 0 1.769-.414 3.253-1.226 4.41-.812 1.158-1.922 2.03-3.3 2.596-1.37.564-2.946.849-4.683.849h-3.33v8.774h-4.455.002Zm7.454-12.387c1.745 0 3.057-.355 3.897-1.053.834-.694 1.26-1.767 1.26-3.19 0-1.421-.446-2.454-1.322-3.016-.893-.572-2.231-.86-3.982-.86h-2.854v8.12h3.001ZM129.723 31.675c-1.061 0-2.014-.233-2.83-.69a4.858 4.858 0 0 1-1.906-1.906c-.445-.804-.672-1.737-.672-2.774 0-1.956.859-3.492 2.554-4.567 1.661-1.055 4.342-1.787 7.973-2.18a4.72 4.72 0 0 0-.303-1.621 2.599 2.599 0 0 0-.965-1.23c-.443-.303-1.075-.457-1.877-.457-.861 0-1.713.164-2.538.485-.812.317-1.62.706-2.403 1.152l-.144.082-1.639-2.925.133-.082a20.033 20.033 0 0 1 2.122-1.147 12.92 12.92 0 0 1 2.505-.867 12.044 12.044 0 0 1 2.766-.313c1.523 0 2.796.307 3.785.91.989.607 1.747 1.51 2.255 2.68.503 1.168.758 2.602.758 4.265v10.744h-3.634l-.329-1.974h-.016a13.657 13.657 0 0 1-2.55 1.687 6.6 6.6 0 0 1-3.047.724l.002.004Zm5.119-9.271c-1.536.192-2.772.461-3.675.802-.918.345-1.586.754-1.986 1.214a2.313 2.313 0 0 0-.595 1.556c0 .742.232 1.298.69 1.651.465.361 1.069.544 1.799.544s1.36-.173 1.938-.516c.577-.34 1.193-.812 1.829-1.398v-3.853ZM143.283 31.236V13.074h3.677l.291 3.154c.605-1.14 1.366-2.028 2.256-2.642.915-.632 1.884-.95 2.875-.95.465 0 .864.031 1.189.091.305.059.594.147.857.261l.126.054-.887 3.775-.162-.04a8.841 8.841 0 0 0-.738-.148 6.494 6.494 0 0 0-.935-.054c-.682 0-1.41.27-2.168.802-.757.532-1.417 1.474-1.966 2.802v11.053h-4.419l.004.004ZM163.749 31.675c-1.667 0-3.191-.38-4.529-1.13-1.34-.75-2.407-1.847-3.168-3.259-.76-1.41-1.145-3.13-1.145-5.113 0-1.984.429-3.743 1.276-5.155.846-1.41 1.974-2.507 3.348-3.256a9.253 9.253 0 0 1 4.475-1.127c1.153 0 2.182.187 3.057.558a7.503 7.503 0 0 1 2.242 1.446l.111.104-2.177 2.76-.13-.112a5.365 5.365 0 0 0-1.228-.786c-.459-.213-1.015-.32-1.655-.32-.924 0-1.753.241-2.463.715-.712.475-1.284 1.167-1.699 2.058-.417.895-.63 1.944-.63 3.117 0 1.174.207 2.217.612 3.1.403.88.963 1.566 1.663 2.04.696.473 1.519.711 2.443.711.666 0 1.308-.132 1.914-.393a7.203 7.203 0 0 0 1.627-.969l.14-.11 1.833 2.73-.1.096a8.382 8.382 0 0 1-2.593 1.67 8.388 8.388 0 0 1-3.222.629l-.002-.004ZM179.485 31.675c-1.667 0-3.197-.38-4.547-1.127-1.352-.75-2.435-1.846-3.221-3.258-.785-1.41-1.184-3.131-1.184-5.115 0-1.984.405-3.667 1.202-5.079.796-1.41 1.849-2.52 3.127-3.291 1.278-.775 2.638-1.168 4.04-1.168 1.62 0 3.013.37 4.134 1.095 1.121.728 1.978 1.751 2.543 3.045.564 1.288.851 2.796.851 4.485 0 .392-.018.78-.056 1.162a8.206 8.206 0 0 1-.121.86l-.028.13H174.77c.13.871.371 1.621.714 2.235.499.89 1.153 1.547 1.947 1.95a5.68 5.68 0 0 0 2.602.61c.764 0 1.498-.108 2.178-.325a8.87 8.87 0 0 0 1.918-.873l.148-.09 1.489 2.742-.12.084a11.012 11.012 0 0 1-2.819 1.393 10.568 10.568 0 0 1-3.342.535Zm3.11-11.327c-.017-1.332-.321-2.38-.909-3.115-.598-.75-1.499-1.13-2.676-1.13-.708 0-1.404.199-2.066.588-.662.39-1.22 1.033-1.659 1.912-.245.49-.419 1.077-.521 1.745H182.595ZM193.689 31.6c-1.017 0-1.841-.208-2.453-.621-.614-.413-1.065-1.015-1.338-1.79-.271-.762-.409-1.684-.409-2.74V5.216h4.419V26.67c0 .476.09.823.263 1.005.172.185.367.277.579.277.095 0 .181-.006.259-.018.074-.01.169-.026.287-.044l.162-.028.542 3.328-.106.054c-.225.116-.524.206-.891.265a8.337 8.337 0 0 1-1.314.092Z" fill="#004E89"/><path d="m29.727 30.321-.03-.026-1.588-1.59-7.13-7.13.007-.006a12.448 12.448 0 0 1-3.817-9.014C17.17 5.633 22.8 0 29.724 0c6.922 0 12.554 5.633 12.554 12.555 0 3.354-1.306 6.507-3.676 8.878l-5.707 5.717 3.107 3.107-3.17 3.17-3.105-3.106Zm-.003-25.84c-4.452 0-8.074 3.62-8.074 8.074a8.01 8.01 0 0 0 2.501 5.843l5.573 5.582 5.704-5.714a8.024 8.024 0 0 0 2.367-5.711c0-4.451-3.62-8.074-8.074-8.074h.003Z" fill="#EF466F"/><path d="M29.723 9.977c-.796 0-1.45.243-1.943.722-.494.482-.745 1.106-.745 1.854s.251 1.406.747 1.873c.491.468 1.145.704 1.941.704.797 0 1.449-.236 1.942-.704.495-.469.746-1.099.746-1.873s-.25-1.372-.744-1.854c-.493-.479-1.147-.722-1.942-.722h-.002Z" fill="#EF466F"/><path d="M3.677 21.431A12.469 12.469 0 0 1 0 12.555C0 9.2 1.306 6.048 3.677 3.677A12.474 12.474 0 0 1 12.555 0c1.675 0 3.3.323 4.828.959l.054.022-.04.042a16.869 16.869 0 0 0-2.648 3.725l-.016.028-.032-.008a8.144 8.144 0 0 0-2.148-.287c-2.156 0-4.184.84-5.709 2.365a8.022 8.022 0 0 0-2.365 5.709c0 2.156.84 4.184 2.365 5.709L21.138 32.57l2.363-2.363 3.17 3.17-5.533 5.531S4.096 21.852 3.677 21.431Z" fill="#004E89"/>`;
+const LOGO = `<svg viewBox="0 0 196 39" xmlns="http://www.w3.org/2000/svg">${LOGO_INNER}</svg>`;
+document.getElementById('toplogo').innerHTML = LOGO_INNER;
+
+const T = {
+  trip: 'LP-2481', seg: '1874452210',
+  client: 'Demo Client &amp; Partner',
+  rel: 'Demo Fertility Lab', relLoc: 'Newark, NJ', relAddr: '120 Example Ave, Newark, NJ',
+  rec: 'Demo IVF Center', recLoc: 'Tel Aviv, Israel', recAddr: '45 Sample St, Tel Aviv',
+  pickDate: '12/14/2026', delDate: '12/16/2026',
+  courier: 'Daniel'
+};
+const CONSENT = 'I confirm that the details above are correct and I sign this form electronically. My electronic signature has the same effect as my handwritten signature.';
+const FOOT = 'Medical Courier Solutions LLC d/b/a LifeParcel &middot; 86 Dean Drive, Tenafly, NJ 07670 &middot; office@lifeparcel.com';
+
+/* ================= engine ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const ABORT = Symbol('abort');
+let token = 0, paused = false, speed = 1, idx = 0, stageScale = 1;
+const app = $('#app'), screenEl = $('#screen'), finger = $('#finger'), statusEl = $('#status'), stage = $('#stage');
+
+function animate(dur, fn) {
+  const tk = token;
+  return new Promise((res, rej) => {
+    let el = 0, last = performance.now();
+    function f(now) {
+      if (tk !== token) return rej(ABORT);
+      if (!paused) el += (now - last) * speed;
+      last = now;
+      const t = Math.min(1, dur ? el / dur : 1);
+      fn(t);
+      if (t >= 1) res(); else requestAnimationFrame(f);
+    }
+    requestAnimationFrame(f);
+  });
+}
+const wait = ms => animate(ms, () => {});
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+async function show(html, anim = '') {
+  const v = document.createElement('div');
+  v.className = 'view ' + anim;
+  v.innerHTML = html;
+  app.appendChild(v);
+  v.getBoundingClientRect();
+  v.classList.add('in');
+  const olds = [...app.children].filter(x => x !== v);
+  await wait(420);
+  olds.forEach(o => o.remove());
+  return v;
+}
+function showNow(html) { app.innerHTML = ''; const v = document.createElement('div'); v.className = 'view in'; v.innerHTML = html; app.appendChild(v); return v; }
+
+function rel(el) {
+  const r = el.getBoundingClientRect(), s = screenEl.getBoundingClientRect();
+  return { x: (r.left - s.left) / stageScale, y: (r.top - s.top) / stageScale, w: r.width / stageScale, h: r.height / stageScale };
+}
+let fx = 190, fy = 600;
+function placeFinger() { finger.style.transform = `translate(${fx}px,${fy}px)`; }
+async function fingerTo(x, y, dur = 650) {
+  finger.classList.add('show');
+  const sx = fx, sy = fy;
+  await animate(dur, t => { const e = ease(t); fx = sx + (x - sx) * e; fy = sy + (y - sy) * e; placeFinger(); });
+}
+function fingerHide() { finger.classList.remove('show', 'down'); }
+async function scrollIntoView(el, frac = .42) {
+  const sc = el.closest('.scroll'); if (!sc) return;
+  const inner = sc.firstElementChild;
+  const cur = Number(inner.dataset.y || 0);
+  const er = rel(el), sr = rel(sc);
+  const top = er.y - sr.y; // visible position inside scroller
+  const h = sc.clientHeight;
+  const kb = $('#kbd').classList.contains('show') ? 250 : 0;
+  const vis = h - kb;
+  if (top > 50 && top + er.h < vis - 40) return;
+  const maxY = Math.max(0, inner.scrollHeight - h + kb);
+  let target = Math.min(maxY, Math.max(0, cur + top - vis * frac));
+  await scrollTo(sc, target, 700);
+}
+async function scrollTo(sc, target, dur = 900) {
+  const inner = sc.firstElementChild; const from = Number(inner.dataset.y || 0);
+  await animate(dur, t => { const y = from + (target - from) * ease(t); inner.dataset.y = y; inner.style.transform = `translateY(${-y}px)`; });
+}
+async function tap(el, opts = {}) {
+  await scrollIntoView(el);
+  const r = rel(el);
+  const x = r.x + (opts.dx != null ? opts.dx : r.w / 2), y = r.y + (opts.dy != null ? opts.dy : r.h / 2);
+  await fingerTo(x, y, opts.dur || 650);
+  await wait(120);
+  finger.classList.add('down');
+  const rp = document.createElement('div'); rp.className = 'ripple'; rp.style.left = x + 'px'; rp.style.top = y + 'px'; screenEl.appendChild(rp);
+  setTimeout(() => rp.remove(), 700);
+  el.classList.add('tapped');
+  await wait(170);
+  finger.classList.remove('down'); el.classList.remove('tapped');
+  await wait(140);
+}
+
+/* keyboard */
+const KROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+$('#kbd').innerHTML = KROWS.map((r, i) => `<div class="r">${i === 2 ? '<div class="k fn">⇧</div>' : ''}${[...r].map(c => `<div class="k" data-k="${c}">${c}</div>`).join('')}${i === 2 ? '<div class="k fn">⌫</div>' : ''}</div>`).join('') + '<div class="r"><div class="k fn">123</div><div class="k wide" data-k=" ">space</div><div class="k fn">done</div></div>';
+function kbd(on) { $('#kbd').classList.toggle('show', on); }
+async function typeInto(el, text) {
+  await tap(el);
+  fingerHide();
+  el.classList.add('focus');
+  if (!$('#kbd').classList.contains('show')) { kbd(true); await wait(380); await scrollIntoView(el, .3); }
+  for (const c of text) {
+    el.value += c;
+    const k = $(`#kbd .k[data-k="${c.toLowerCase()}"]`) || $('#kbd .fn');
+    if (k) { k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 110); }
+    await wait(60 + Math.random() * 60);
+  }
+  await wait(250);
+  el.classList.remove('focus');
+}
+
+/* status bar */
+function setStatus({ time, light = false, signal = true } = {}) {
+  if (time) $('#clock').textContent = time;
+  statusEl.classList.toggle('light', light);
+  statusEl.classList.toggle('nosig', !signal);
+}
+function callout(text) {
+  const c = $('#callout');
+  if (!text) { c.classList.remove('show'); return; }
+  $('#calloutText').textContent = text; c.classList.add('show');
+}
+function phonePose(cls) { const p = $('#phone'); p.classList.remove('handoff', 'handback'); if (cls) p.classList.add(cls); }
+function monitor(on) { stage.classList.toggle('withmon', on); fit(); setTimeout(fit, 950); }
+
+/* ================= screen builders ================= */
+function web(inner, url = 'sign.lifeparcel.com') {
+  return `<div class="chrome"><div class="url"><span class="lk">🔒</span>${url}</div><div class="load"></div></div>
+  <div class="scroll webscroll" style="height:${800 - 24 - 96}px"><div class="site"><header><div class="bar">${LOGO}<span class="secure">&#128274; Secure signing</span></div></header><main>${inner}</main><footer>${FOOT}</footer></div></div>`;
+}
+async function loadBar(v) {
+  const b = $('.load', v); if (!b) return;
+  await animate(700, t => { b.style.width = (easeOut(t) * 100) + '%'; });
+  b.style.opacity = 0;
+}
+function tripInner(st) {
+  // st: {pickup:'no'|'ok', delivery:'locked'|'no'|'ok'|'wait'}
+  const chip = s => s === 'ok' ? '<span class="chip ok">Signed</span>' : s === 'wait' ? '<span class="chip wait">Saved on phone, waiting to send</span>' : '<span class="chip no">Not signed</span>';
+  const pAct = st.pickup === 'no' ? `<a class="go" id="goPick">Clinic signs at pickup</a>` : '';
+  let dAct = '';
+  if (st.delivery === 'locked') dAct = `<a class="go off" id="goDel">Clinic signs at delivery</a><div class="opens">Signing opens one day before delivery date: ${T.delDate}</div>`;
+  else if (st.delivery === 'no') dAct = `<a class="go" id="goDel">Clinic signs at delivery</a>`;
+  return `<h1>Trip ${T.trip} - Clinic signatures</h1>
+  <p class="lead">At pickup and at delivery, hand the phone to the clinic to sign. Open this page once with signal; after that it also works without signal.</p>
+  <section class="card det" id="details"><h2>Shipment details</h2>
+    <dl><dt>Trip ID</dt><dd>${T.trip}</dd><dt>Client</dt><dd>${T.client}</dd><dt>Transporting</dt><dd>3 Embryos</dd></dl>
+    <h3>Releasing clinic</h3><dl><dt>Clinic</dt><dd>${T.rel}</dd><dt>Address</dt><dd>${T.relAddr}</dd><dt>Contact</dt><dd>Lab team</dd><dt>Phone</dt><dd><a>+1 555 0100</a></dd><dt>Pickup date</dt><dd>${T.pickDate}</dd></dl>
+    <h3>Receiving clinic</h3><dl><dt>Clinic</dt><dd>${T.rec}</dd><dt>Address</dt><dd>${T.recAddr}</dd><dt>Contact</dt><dd>Embryology lab</dd><dt>Phone</dt><dd><a>+972 3 555 0100</a></dd><dt>Delivery date</dt><dd>${T.delDate}</dd></dl>
+    <h3>Flight</h3><dl><dt>Airline</dt><dd>Demo Air</dd><dt>Flight</dt><dd>DA 214</dd><dt>Route</dt><dd>EWR &rarr; TLV</dd><dt>Departure date</dt><dd>12/15/2026</dd></dl>
+  </section>
+  <section class="card hand" id="sigs"><h2>Clinic signatures</h2>
+    <div class="sec first" id="secPick"><div><div class="what">Pickup${chip(st.pickup)}</div><div class="who">Releasing clinic: ${T.rel} &middot; ${T.pickDate}</div></div>${pAct}</div>
+    <div class="sec" id="secDel"><div><div class="what">Delivery${chip(st.delivery === 'locked' ? 'no' : st.delivery)}</div><div class="who">Receiving clinic: ${T.rec} &middot; ${T.delDate}</div></div>${dAct}</div>
+  </section>`;
+}
+function signInner(sec) {
+  const pick = sec === 'pickup';
+  const attest = pick
+    ? `This is to attest and confirm that we are dispatching <b>3</b> cryo-preserved <b>Embryos</b> of <b>${T.client}</b> on the date mentioned below from the <b>${T.rel}</b> in <b>${T.relLoc}</b> to be delivered to the <b>${T.rec}</b> in <b>${T.recLoc}</b>.`
+    : `This is to attest and confirm that <b>3</b> cryo-preserved <b>Embryos</b> of <b>${T.client}</b> were dispatched from the <b>${T.rel}</b> in <b>${T.relLoc}</b> were delivered to &amp; received by the <b>${T.rec}</b> in <b>${T.recLoc}</b> on the date mentioned below.`;
+  const count = pick ? `<div class="row"><div><label>Number of straws/vials<span class="req">*</span></label><input type="text" id="fCount" readonly></div><div><label>Label on the canister</label><input type="text" id="fLabel" readonly></div></div>` : '';
+  return `<section id="sign">
+  <div class="step">${pick ? 'Releasing clinic &middot; Pickup' : 'Receiving clinic &middot; Delivery'}</div>
+  <h1>Clinic Authorized Signatures</h1>
+  <div class="card" style="font-size:15px"><p style="margin:0 0 10px"><b>${pick ? 'Pickup' : 'Delivery'} Date:</b> ${pick ? T.pickDate : T.delDate}</p><p style="margin:0" id="attest">${attest}</p></div>
+  <div class="card" id="form">
+    ${count}
+    <div class="row"><div><label>Full name<span class="req">*</span></label><input type="text" id="fName" readonly></div><div><label>Title<span class="req">*</span></label><input type="text" id="fTitle" placeholder="e.g. Embryologist" readonly></div></div>
+    <div class="field"><label>Comments</label><textarea rows="3" readonly></textarea></div>
+    <label>Signature<span class="req">*</span></label>
+    <div class="pad" id="pad"><svg viewBox="0 0 300 150" preserveAspectRatio="none"><path id="sigPath" d="" fill="none" stroke="#004E89" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hint" id="hint">Sign here with your finger</span><span class="clear">Clear</span></div>
+    <div class="agree" id="agree"><span class="cb" id="cb"></span><span>${CONSENT}</span></div>
+    <div class="submit dis" id="btnSign">Sign</div>
+    <p class="fine">When you sign, we record your name and title, the date and time, the IP address and the device. The signed form is kept in LifeParcel's shipment records.</p>
+  </div>
+  <p class="center"><a style="color:var(--navy);text-decoration:underline">Back to the trip page</a></p>
+  </section>`;
+}
+function doneInner() {
+  return `<section class="card center" id="done">
+  <div class="tick wait" id="dTick">&#8987;</div>
+  <div class="chip plain" id="dChip">Sending...</div>
+  <h1 id="dTitle" style="margin-top:8px">Sending the signature</h1>
+  <p class="lead" id="dText" style="margin-bottom:6px">One moment, please.</p>
+  <p class="lead" style="margin:0">Please hand the phone back to the courier.</p>
+  <a class="btn" id="dBack">Back to the trip page</a>
+  </section>`;
+}
+function setDone(v, state, docId) {
+  const tick = $('#dTick', v), chip = $('#dChip', v);
+  if (state === 'sent') {
+    tick.className = 'tick'; tick.innerHTML = '&#10003;';
+    chip.className = 'chip ok pop'; chip.textContent = 'Sent';
+    $('#dTitle', v).textContent = 'Signed. Thank you';
+    $('#dText', v).textContent = 'Document ID ' + docId + '.';
+  } else if (state === 'offline') {
+    tick.className = 'tick wait'; tick.innerHTML = '&#8987;';
+    chip.className = 'chip wait pop'; chip.textContent = 'Saved on phone, waiting to send';
+    $('#dTitle', v).textContent = 'Signed and saved on this phone';
+    $('#dText', v).textContent = 'There is no connection right now. The signature is saved on this phone and will be sent automatically when there is signal.';
+  }
+}
+const SIG1 = 'M22 104 C 30 60, 44 30, 52 78 S 60 120, 76 84 C 88 54, 98 58, 94 96 C 92 116, 112 92, 120 76 C 128 64, 132 102, 144 92 C 154 84, 158 66, 170 78 C 182 92, 176 112, 190 92 C 200 76, 210 58, 214 86 C 218 108, 232 102, 246 80 C 256 66, 268 74, 276 88 M 54 126 C 120 116, 200 122, 286 112';
+const SIG2 = 'M24 96 C 36 50, 60 40, 58 86 C 56 116, 40 112, 46 92 C 54 70, 84 70, 92 92 C 98 108, 108 104, 116 84 C 122 70, 128 70, 130 90 C 132 108, 146 98, 156 78 C 164 62, 172 64, 170 88 C 168 108, 184 102, 194 82 C 202 66, 214 62, 220 82 C 226 100, 240 100, 252 84 C 262 72, 272 76, 280 90 M 40 128 C 110 120, 190 126, 280 116';
+async function drawSig(v, d) {
+  const pad = $('#pad', v), path = $('#sigPath', v);
+  path.setAttribute('d', d);
+  const len = path.getTotalLength();
+  path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+  await scrollIntoView(pad, .35);
+  const pr = rel(pad);
+  const pt = l => { const p = path.getPointAtLength(l); return { x: pr.x + p.x / 300 * pr.w, y: pr.y + p.y / 150 * pr.h }; };
+  const p0 = pt(0);
+  await fingerTo(p0.x, p0.y, 600);
+  finger.classList.add('down');
+  $('#hint', v).style.opacity = 0;
+  await animate(2900, t => {
+    const l = len * t; path.style.strokeDashoffset = len - l;
+    const p = pt(l); fx = p.x; fy = p.y; placeFinger();
+  });
+  finger.classList.remove('down');
+  await wait(300);
+}
+
+/* ---------- WhatsApp & lock ---------- */
+function waScreen(msgs) {
+  return `<div class="wa-app"><div class="wa-top"><span class="back">‹</span><div class="gav">DS</div><div><b>${T.courier} Shipments</b><span>LifeParcel, ${T.courier}</span></div></div>
+  <div class="wa-body" id="waBody"><div class="daychip">Today</div>${msgs}</div><div class="wa-input"><div></div></div></div>`;
+}
+const WA_MORNING = `<div class="bub" id="bMorning"><div class="who">LifeParcel</div>Good morning ${T.courier}, today is the pickup for your trip from USA to Israel.<br>Clinic signature link: <a id="waLink">https://sign.lifeparcel.com/expense/k7Qm2x…</a><br>Open it once now while you have signal, so it also works without signal.<br>The same link is also in your trip confirmation email, in case you can't find this message.<span class="tm">07:00</span></div>`;
+const WA_SIGNED = `<div class="bub" id="bSigned"><div class="who">LifeParcel</div><div class="doc"><div class="pdf">PDF</div><div class="fn">LifeParcel-Clinic-Authorized-Signatures-pickup-signed-${T.seg}.pdf<small>2 pages · PDF</small></div></div>Pickup signed by the clinic: from USA to Israel, 10:42<span class="tm">10:43</span></div>`;
+
+/* ---------- monday (illustrative) ---------- */
+function monShell(title, sub, cols, rows) {
+  return `<div class="mon-top"><span class="dots"><i></i><i></i><i></i></span><b>monday.com</b><span style="color:#8a8fa0">· LifeParcel CRM</span><span class="ill">להמחשה</span></div>
+  <div class="mon-body"><div class="mon-title">${title}<small>${sub}</small></div>
+  <div class="mtable"><div class="h">${cols.map(c => `<div>${c}</div>`).join('')}</div>${rows}</div>
+  <div class="updates"><div class="uh">Updates</div><div id="updList"></div></div></div>`;
+}
+async function typeText(el, text, cps = 70) {
+  const tk = token; el.textContent = '';
+  const n = text.length;
+  await animate(n / cps * 1000, t => { el.textContent = text.slice(0, Math.round(n * t)); });
+}
+
+/* ================= scenes ================= */
+const scenes = [
+  {
+    name: 'מייל אישור הנסיעה',
+    kicker: 'שלב 1 · השליח',
+    title: 'השליח מקבל מייל עם דף הנסיעה',
+    text: 'כשמעבירים ב-Shipment Segments את הסטטוס ל-Send Confirmation, השליח מקבל את מייל אישור הנסיעה, כמו היום. במקום טופס ההוצאות יש בו עכשיו קישור לדף הנסיעה, ושם נמצאים טופסי החתימה של המרפאות.',
+    tag: 'הנוסח החדש של המייל עוד לא הוחלף במאנדיי',
+    async run() {
+      monitor(false); phonePose(); kbd(false); setStatus({ time: '18:20' });
+      const v = await show(`<div class="mail"><div class="mail-top"><span>‹ Inbox</span><span>⌃ ⌄</span></div>
+      <div class="scroll mailscroll" style="height:${800 - 24 - 94}px"><div class="inner">
+        <div class="m-from"><div class="avatar">LP</div><div><b>LifeParcel</b><div class="muted">To: ${T.courier}</div></div><div class="m-time">Yesterday</div></div>
+        <h2 class="m-subj">Trip (${T.trip}) Confirmation &amp; Information</h2>
+        <p>Hi ${T.courier},</p>
+        <p>In preparation for your upcoming trip, below is your trip page. It has the shipment details and the clinic signature forms.</p>
+        <p><a class="m-link" id="mLink">Trip page - clinic signatures</a></p>
+        <p>At pickup and at delivery, open the page and hand your phone to the clinic staff to sign. Please open it once now while you have signal, so it also works later without signal. On the morning of the pickup and of the delivery you will also get this link in your WhatsApp shipments group.</p>
+        <p>Expenses for this trip are submitted in the courier expenses app, as usual.</p>
+        <p>Attached, you will also find the LifeParcel Courier Guidelines. Please be sure to review them and reach out to a supervisor regarding any questions or concerns.</p>
+        <p>Mike<br><span style="color:#8e8e93">LifeParcel</span></p>
+        <div class="m-att"><div class="ic">DOC</div>LifeParcel Courier Guidelines.docx</div>
+      </div></div></div>`, 'fade');
+      await wait(900);
+      const link = $('#mLink', v);
+      link.classList.add('glow');
+      await wait(1400);
+      await tap(link);
+      fingerHide();
+      const w = await show(web(tripInner({ pickup: 'no', delivery: 'locked' })));
+      await loadBar(w);
+      callout('השליח פותח את הדף פעם אחת כשיש קליטה');
+      await wait(2200); callout('');
+    }
+  },
+  {
+    name: 'קישור בוואטסאפ בבוקר',
+    kicker: 'שלב 2 · השליח',
+    title: 'בבוקר האיסוף הקישור מגיע גם בוואטסאפ',
+    text: 'ב-07:00 לפי השעון של שדה התעופה נשלחת הודעה לקבוצת המשלוחים של השליח, עם אותו קישור. ככה הוא לא צריך לחפש את המייל ביום האיסוף, וגם לא ביום המסירה.',
+    tag: 'שליחת הוואטסאפ עוד לא הופעלה',
+    async run() {
+      monitor(false); phonePose(); kbd(false); fingerHide(); setStatus({ time: '07:00', light: true });
+      const v = await show(`<div class="lock"><div class="date">Monday, December 14</div><div class="clock">7:00</div>
+        <div class="notif" id="notif"><div class="wa"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Z"/></svg></div>
+        <div style="flex:1"><b>${T.courier} Shipments</b><span class="t">now</span><div class="m">LifeParcel: Good morning ${T.courier}, today is the pickup for your trip from USA to Israel…</div></div></div></div>`, 'fade');
+      await wait(900);
+      $('#notif', v).classList.add('show');
+      await wait(2000);
+      await tap($('#notif', v));
+      fingerHide();
+      setStatus({ light: false });
+      const w = await show(waScreen(WA_MORNING));
+      await wait(200);
+      $('#bMorning', w).classList.add('show');
+      await wait(2600);
+      const l = $('#waLink', w); l.classList.add('glow');
+      await wait(1200);
+      await tap(l);
+      fingerHide();
+      const x = await show(web(tripInner({ pickup: 'no', delivery: 'locked' })));
+      await loadBar(x);
+      await wait(800);
+    }
+  },
+  {
+    name: 'דף הנסיעה',
+    kicker: 'שלב 3 · השליח',
+    title: 'דף הנסיעה',
+    text: 'יש בו את כל פרטי המשלוח: הלקוח, שתי המרפאות והטיסה. למטה יש שתי חתימות, איסוף ומסירה. חתימת המסירה נעולה ונפתחת לבד יום לפני תאריך המסירה, כדי שלא יחתמו עליה בטעות באיסוף.',
+    tag: '',
+    async run() {
+      monitor(false); phonePose(); kbd(false); fingerHide(); setStatus({ time: '10:31', light: false });
+      const v = await show(web(tripInner({ pickup: 'no', delivery: 'locked' })), 'fade');
+      await wait(1200);
+      const sc = $('.scroll', v);
+      callout('כל פרטי המשלוח במקום אחד');
+      await scrollTo(sc, 330, 2600);
+      await wait(700);
+      await scrollIntoView($('#sigs', v), .2);
+      callout('');
+      await wait(500);
+      const del = $('#secDel', v); del.classList.add('glow');
+      callout('המסירה נעולה עד יום לפני תאריך המסירה');
+      await wait(2800);
+      callout('');
+      await tap($('#goPick', v));
+      fingerHide();
+      const w = await show(web(signInner('pickup')));
+      await loadBar(w);
+      await wait(400);
+    }
+  },
+  {
+    name: 'המרפאה חותמת',
+    kicker: 'שלב 4 · המרפאה',
+    title: 'המרפאה חותמת על הטלפון של השליח',
+    text: 'השליח מוסר את הטלפון. המרפאה רואה את הנוסח של טופס Clinic Authorized Signatures, ממלאת מספר קשיות, שם ותפקיד, וחותמת באצבע. אי אפשר ללחוץ Sign לפני שמסמנים את האישור.',
+    tag: '',
+    async run() {
+      monitor(false); kbd(false); fingerHide(); setStatus({ time: '10:41', light: false });
+      const v = await show(web(signInner('pickup')), 'fade');
+      phonePose('handoff');
+      callout('השליח מוסר את הטלפון למרפאה');
+      await wait(1800);
+      phonePose(); callout('');
+      await wait(500);
+      $('#attest', v).parentElement.classList.add('glow');
+      await wait(2000);
+      await typeInto($('#fCount', v), '3');
+      await typeInto($('#fLabel', v), 'Blue cane 4');
+      await typeInto($('#fName', v), 'Anna Smith');
+      await typeInto($('#fTitle', v), 'Embryologist');
+      kbd(false);
+      await wait(400);
+      await drawSig(v, SIG1);
+      await tap($('#cb', v));
+      $('#cb', v).classList.add('on'); $('#cb', v).textContent = '✓';
+      await wait(300);
+      $('#btnSign', v).classList.remove('dis');
+      await wait(700);
+      await tap($('#btnSign', v));
+      $('#btnSign', v).textContent = 'Saving...';
+      fingerHide();
+      await wait(900);
+    }
+  },
+  {
+    name: 'נחתם',
+    kicker: 'שלב 5 · המרפאה והשליח',
+    title: 'נחתם, והטלפון חוזר לשליח',
+    text: 'החתימה נשמרת עם שם, תפקיד, תאריך ושעה, כתובת IP ומכשיר, ומקבלת מספר מסמך. בדף הנסיעה האיסוף מסומן Signed, ואי אפשר לחתום עליו פעם שנייה.',
+    tag: '',
+    async run() {
+      monitor(false); phonePose(); kbd(false); fingerHide(); setStatus({ time: '10:42', light: false });
+      const v = await show(web(doneInner()), 'fade');
+      await wait(1500);
+      setDone(v, 'sent', `LP-CS-${T.seg}-P-7F3A9C21`);
+      await wait(2200);
+      phonePose('handback');
+      callout('המרפאה מחזירה את הטלפון לשליח');
+      await wait(1900);
+      phonePose(); callout('');
+      await tap($('#dBack', v));
+      fingerHide();
+      const w = await show(web(tripInner({ pickup: 'ok', delivery: 'locked' })));
+      await loadBar(w);
+      await scrollIntoView($('#sigs', w), .2);
+      const ch = $('#secPick .chip', w); ch.classList.add('pop');
+      $('#secPick', w).classList.add('glow');
+      await wait(2400);
+    }
+  },
+  {
+    name: 'מה שקורה לבד ברקע',
+    kicker: 'שלב 6 · ברקע, בלי שאף אחד נוגע',
+    title: 'הטופס החתום נכנס לבד למאנדיי',
+    text: 'PDF חתום נכנס לעמודת Clinic Auth של המשלוח, עותק נכנס לכרטיס הלקוח, ונכתב עדכון עם כל פרטי החתימה. בקבוצת הוואטסאפ של השליח מופיעה הודעה עם ה-PDF. אף סטטוס במאנדיי לא משתנה.',
+    tag: 'הודעת הוואטסאפ עוד לא הופעלה',
+    async run() {
+      phonePose(); kbd(false); fingerHide(); setStatus({ time: '10:42', light: false });
+      const v = await show(web(tripInner({ pickup: 'ok', delivery: 'locked' })), 'fade');
+      $('.scroll', v).firstElementChild.dataset.y = 0;
+      const mon = $('#mon');
+      mon.innerHTML = monShell('Shipment Segments', '· Trip ' + T.trip, ['Segment', 'Status', 'Clinic Auth'],
+        `<div class="r"><div><b>${T.trip}</b> · EWR → TLV</div><div><span class="st" style="background:#579bfc">Send Confirmation</span></div><div><span class="filechip" id="fc1">📄 …pickup-signed.pdf</span></div></div>
+         <div class="r"><div>Client card · ${T.client}</div><div><span class="st" style="background:#c4c4c4">-</span></div><div><span class="filechip" id="fc2">📄 …pickup-signed.pdf</span></div></div>`);
+      monitor(true);
+      await wait(1500);
+      $('#fc1').classList.add('show');
+      callout('ה-PDF החתום נכנס למשלוח');
+      await wait(1500);
+      $('#fc2').classList.add('show');
+      callout('ועותק לכרטיס הלקוח');
+      await wait(1400);
+      callout('');
+      const u = document.createElement('div'); u.className = 'upd';
+      u.innerHTML = `<div class="by"><i>LP</i>LifeParcel signing · just now</div><div class="typed"></div>`;
+      $('#updList').appendChild(u); u.getBoundingClientRect(); u.classList.add('show');
+      await typeText($('.typed', u), `✍️ Clinic signed at pickup: Anna Smith, Embryologist (releasing clinic ${T.rel})\nStraws/vials: 3 · Label: Blue cane 4\nDocument ID: LP-CS-${T.seg}-P-7F3A9C21\nLifeParcel-Clinic-Authorized-Signatures-pickup-signed-${T.seg}.pdf`, 90);
+      await wait(1200);
+      if (isMobile()) { monitor(false); await wait(300); }
+      const w = await show(waScreen(WA_MORNING.replace('class="bub"', 'class="bub show"') + WA_SIGNED));
+      await wait(500);
+      $('#bSigned', w).classList.add('show');
+      callout('השליח מקבל אישור בקבוצה שלו');
+      await wait(3200);
+      callout('');
+    }
+  },
+  {
+    name: 'מסירה בלי קליטה',
+    kicker: 'שלב 7 · המרפאה המקבלת',
+    title: 'במסירה, גם בלי קליטה',
+    text: 'יומיים אחרי, במרפאה המקבלת. אין קליטה, אבל הדף עדיין נפתח כי השליח פתח אותו קודם. המרפאה חותמת באותה דרך. החתימה נשמרת בטלפון ונשלחת לבד ברגע שחוזרת קליטה. השליח לא צריך לעשות כלום.',
+    tag: '',
+    async run() {
+      monitor(false); phonePose(); kbd(false); fingerHide(); setStatus({ time: '13:05', light: false, signal: false });
+      const v = await show(web(tripInner({ pickup: 'ok', delivery: 'no' })), 'fade');
+      callout('אין קליטה');
+      await wait(1400);
+      await scrollIntoView($('#sigs', v), .2);
+      callout('המסירה נפתחה');
+      await wait(1200); callout('');
+      await tap($('#goDel', v));
+      fingerHide();
+      const s = await show(web(signInner('delivery')));
+      phonePose('handoff');
+      await wait(1300); phonePose();
+      await typeInto($('#fName', s), 'Dana Levi');
+      await typeInto($('#fTitle', s), 'Lab Manager');
+      kbd(false); await wait(300);
+      await drawSig(s, SIG2);
+      await tap($('#cb', s)); $('#cb', s).classList.add('on'); $('#cb', s).textContent = '✓';
+      $('#btnSign', s).classList.remove('dis');
+      await wait(500);
+      await tap($('#btnSign', s));
+      $('#btnSign', s).textContent = 'Saving...';
+      fingerHide();
+      await wait(700);
+      const d = await show(web(doneInner()));
+      setDone(d, 'offline');
+      callout('נשמר בטלפון, מחכה לקליטה');
+      await wait(3600);
+      setStatus({ signal: true });
+      callout('הקליטה חזרה');
+      await wait(1300);
+      setDone(d, 'sent', `LP-CS-${T.seg}-D-2B81E0D4`);
+      callout('נשלח לבד');
+      await wait(2600); callout('');
+    }
+  },
+  {
+    name: 'המשלוח הושלם',
+    kicker: 'שלב 8 · הלקוח',
+    title: 'המשלוח הושלם, והלקוח מקבל מייל',
+    text: 'אחרי החתימה במסירה האחרונה, הלקוח מקבל לבד את המייל Shipment Completed עם כל הטפסים החתומים מצורפים, ו-office מקבל עותק נסתר. המייל יוצא פעם אחת לכל משלוח, ובכרטיס הלקוח נכתב עדכון שהוא נשלח.',
+    tag: 'צריך לוודא שתבנית המייל ללקוח לא במצב Test',
+    async run() {
+      phonePose(); kbd(false); fingerHide(); setStatus({ time: '13:06', light: false, signal: true });
+      const v = await show(web(tripInner({ pickup: 'ok', delivery: 'ok' })), 'fade');
+      await scrollIntoView($('#sigs', v), .2);
+      $('#sigs', v).classList.add('glow');
+      if (isMobile()) { callout('שתי החתימות נחתמו'); await wait(2200); callout(''); }
+      const mon = $('#mon');
+      mon.innerHTML = monShell('Clients', '· ' + T.client.replace('&amp;', '&'), ['Client', 'Trip', 'Files'],
+        `<div class="r"><div><b>${T.client}</b></div><div>${T.trip}</div><div style="display:flex;gap:4px;flex-wrap:wrap"><span class="filechip show">📄 pickup</span><span class="filechip" id="fc3">📄 delivery</span></div></div>`)
+        + `<div class="mailprev" id="mailprev"><span class="badge">Sent</span><div class="mh">Shipment Completed - Client</div><div class="kv">To: the client · BCC: office@lifeparcel.com</div><div class="ln"></div><div class="ln" style="width:70%"></div><div class="att"><span>📎 …delivery-signed.pdf</span><span>📎 …pickup-signed.pdf</span></div></div>`;
+      monitor(true);
+      await wait(1500);
+      $('#fc3').classList.add('show');
+      await wait(900);
+      const u = document.createElement('div'); u.className = 'upd';
+      u.innerHTML = `<div class="by"><i>LP</i>LifeParcel signing · just now</div><div class="typed"></div>`;
+      $('#updList').appendChild(u); u.getBoundingClientRect(); u.classList.add('show');
+      await typeText($('.typed', u), '✅ Shipment Completed email sent to the client (with the signed delivery and pickup forms). Sent once per shipment.', 80);
+      await wait(600);
+      $('#mailprev').classList.add('show');
+      callout('הלקוח מקבל את כל הטפסים החתומים');
+      await wait(3800);
+      callout('');
+    }
+  }
+];
+
+/* ================= panel & control ================= */
+const stepsEl = $('#steps');
+stepsEl.innerHTML = scenes.map((s, i) => `<li data-i="${i}"><span class="n">${i + 1}</span>${s.name}</li>`).join('');
+stepsEl.addEventListener('click', e => { const li = e.target.closest('li'); if (li) playFrom(+li.dataset.i); });
+function panel(i) {
+  const s = scenes[i];
+  [...stepsEl.children].forEach((li, j) => { li.classList.toggle('on', j === i); li.classList.toggle('done', j < i); });
+  const ex = $('#explain'); ex.classList.remove('swap'); ex.getBoundingClientRect(); ex.classList.add('swap');
+  $('#kicker').textContent = s.kicker; $('#etitle').textContent = s.title; $('#etext').textContent = s.text;
+  ex.classList.remove('open');
+  const p = $('#etext'), more = $('#emore');
+  requestAnimationFrame(() => { more.hidden = !(isMobile() && p.scrollHeight > p.clientHeight + 2); });
+  const tg = $('#etag'); tg.hidden = !s.tag; tg.textContent = s.tag ? 'עוד לא פעיל: ' + s.tag : '';
+  $('#prog').style.width = ((i + 1) / scenes.length * 100) + '%';
+}
+async function playFrom(i) {
+  token++; idx = i; setPaused(false); callout('');
+  $('#outro').hidden = true;
+  panel(i);
+  try {
+    await scenes[i].run();
+    fingerHide();
+    await wait(1800);
+    if (i + 1 < scenes.length) playFrom(i + 1);
+    else { $('#outro').hidden = false; [...stepsEl.children].forEach(li => li.classList.add('done')); }
+  } catch (e) { if (e !== ABORT) console.error(e); }
+}
+function setPaused(p) { paused = p; $('#bPlay').textContent = p ? 'המשך ▶' : 'השהה ❚❚'; }
+$('#bPlay').onclick = () => setPaused(!paused);
+$('#bNext').onclick = () => playFrom(Math.min(scenes.length - 1, idx + 1));
+$('#bPrev').onclick = () => playFrom(Math.max(0, idx - 1));
+const SPEEDS = [1, 1.5, 2];
+function speedLabel() { $('#bSpeed').textContent = isMobile() ? speed + 'x' : 'מהירות ' + speed + 'x'; }
+$('#bSpeed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; speedLabel(); };
+$('#explain').addEventListener('click', () => $('#explain').classList.add('open'));
+$('#bStart').onclick = () => { $('#intro').hidden = true; playFrom(0); };
+$('#bAgain').onclick = () => { $('#outro').hidden = true; playFrom(0); };
+document.addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
+  if (e.key === 'ArrowLeft') $('#bNext').click();
+  if (e.key === 'ArrowRight') $('#bPrev').click();
+});
+
+/* ================= try it yourself ================= */
+const TASKS = [
+  'פתחי את הקישור לדף הנסיעה במייל',
+  'תני למרפאה לחתום על האיסוף: לחצי Clinic signs at pickup, מלאי את הטופס וחתמי',
+  'לחצי למטה "דלגי ליום המסירה"',
+  'לחצי על כפתור הקליטה כדי לכבות אותה, ותני למרפאה המקבלת לחתום על המסירה',
+  'החזירי את הקליטה, ותראי שהחתימה נשלחת לבד'
+];
+let S = null;
+function tryReset() {
+  S = { view: 'mail', pickup: 'no', delivery: 'locked', signal: true, waiting: null, opened: false, day: false, offlineSigned: false, sentAfter: false };
+  setStatus({ time: '18:20', light: false, signal: true });
+  $('#tSig').textContent = 'קליטה: יש 📶'; $('#tSig').classList.remove('off');
+  $('#tpDone').hidden = true;
+  tryRender();
+}
+function tryTasks() {
+  const done = [S.opened, S.pickup === 'ok', S.day, S.offlineSigned, S.sentAfter];
+  const cur = done.indexOf(false);
+  $('#tasks').innerHTML = TASKS.map((t, i) => `<li class="${done[i] ? 'ok' : ''}${i === cur ? ' cur' : ''}"><span class="c"></span><span>${t}</span></li>`).join('');
+  $('#tDay').classList.toggle('hl', cur === 2);
+  $('#tSig').classList.toggle('hl', cur === 3 && S.signal && S.delivery === 'no' || cur === 4 && !S.signal);
+  if (cur === -1 && $('#tpDone').hidden) $('#tpDone').hidden = false;
+}
+function tripState() {
+  return { pickup: S.pickup === 'wait' ? 'wait' : S.pickup, delivery: S.delivery };
+}
+function tryRender() {
+  let v;
+  if (S.view === 'mail') {
+    v = showNow(scenesMailHtml());
+    $('#mLink', v).onclick = () => { S.opened = true; go('trip'); };
+  } else if (S.view === 'trip') {
+    v = showNow(web(tripInner(tripState())));
+    if (S.pickup === 'wait') { const c = $('#secPick .chip', v); c.className = 'chip wait'; c.textContent = 'Saved on phone, waiting to send'; }
+    if (S.delivery === 'wait') { const c = $('#secDel .chip', v); c.className = 'chip wait'; c.textContent = 'Saved on phone, waiting to send'; }
+    const gp = $('#goPick', v); if (gp) gp.onclick = () => go('sign-pickup');
+    const gd = $('#goDel', v); if (gd && S.delivery === 'no') gd.onclick = () => go('sign-delivery');
+  } else if (S.view.startsWith('sign-')) {
+    v = showNow(web(signInner(S.view.slice(5))));
+    trySignWire(v, S.view.slice(5));
+  } else if (S.view.startsWith('done-')) {
+    v = showNow(web(doneInner()));
+    const sec = S.view.slice(5);
+    const st = S[sec];
+    if (st === 'wait') setDone(v, 'offline');
+    else if (st === 'ok') setDone(v, 'sent', docId(sec));
+    $('#dBack', v).onclick = () => go('trip');
+  }
+  tryTasks();
+  return v;
+}
+function docId(sec) { return `LP-CS-${T.seg}-${sec === 'pickup' ? 'P-7F3A9C21' : 'D-2B81E0D4'}`; }
+function go(view) { S.view = view; tryRender(); }
+function scenesMailHtml() {
+  return `<div class="mail"><div class="mail-top"><span>‹ Inbox</span><span>⌃ ⌄</span></div>
+  <div class="scroll mailscroll"><div class="inner">
+    <div class="m-from"><div class="avatar">LP</div><div><b>LifeParcel</b><div class="muted">To: ${T.courier}</div></div><div class="m-time">Yesterday</div></div>
+    <h2 class="m-subj">Trip (${T.trip}) Confirmation &amp; Information</h2>
+    <p>Hi ${T.courier},</p>
+    <p>In preparation for your upcoming trip, below is your trip page. It has the shipment details and the clinic signature forms.</p>
+    <p><a class="m-link glow" id="mLink">Trip page - clinic signatures</a></p>
+    <p>At pickup and at delivery, open the page and hand your phone to the clinic staff to sign. Please open it once now while you have signal, so it also works later without signal. On the morning of the pickup and of the delivery you will also get this link in your WhatsApp shipments group.</p>
+    <p>Expenses for this trip are submitted in the courier expenses app, as usual.</p>
+    <p>Attached, you will also find the LifeParcel Courier Guidelines. Please be sure to review them and reach out to a supervisor regarding any questions or concerns.</p>
+    <p>Mike<br><span style="color:#8e8e93">LifeParcel</span></p>
+    <div class="m-att"><div class="ic">DOC</div>LifeParcel Courier Guidelines.docx</div>
+  </div></div></div>`;
+}
+function trySignWire(v, sec) {
+  v.querySelectorAll('[readonly]').forEach(x => x.removeAttribute('readonly'));
+  const pad = $('#pad', v);
+  pad.innerHTML = '<canvas aria-label="Signature pad"></canvas><span class="hint" id="hint">Sign here with your finger</span><span class="clear" id="clr">Clear</span>';
+  const cv = $('canvas', pad), ctx = cv.getContext('2d');
+  let drawn = false, drawing = false;
+  requestAnimationFrame(() => {
+    const d = window.devicePixelRatio || 1;
+    cv.width = cv.offsetWidth * d; cv.height = cv.offsetHeight * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#004E89';
+  });
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cv.offsetWidth, (e.clientY - r.top) / r.height * cv.offsetHeight]; };
+  cv.addEventListener('pointerdown', e => { drawing = true; cv.setPointerCapture(e.pointerId); const p = pos(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); $('#hint', v).style.opacity = 0; });
+  cv.addEventListener('pointermove', e => { if (!drawing) return; const p = pos(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); drawn = true; });
+  cv.addEventListener('pointerup', () => { drawing = false; });
+  $('#clr', v).onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); drawn = false; $('#hint', v).style.opacity = 1; };
+  const cb = $('#cb', v), btn = $('#btnSign', v);
+  const err = document.createElement('div'); err.className = 'err'; btn.after(err);
+  const toggle = () => { const on = !cb.classList.contains('on'); cb.classList.toggle('on', on); cb.textContent = on ? '✓' : ''; btn.classList.toggle('dis', !on); };
+  $('#agree', v).onclick = toggle;
+  const fail = t => { err.textContent = t; err.classList.add('show'); };
+  btn.onclick = () => {
+    if (btn.classList.contains('dis')) return;
+    err.classList.remove('show');
+    const req = [...v.querySelectorAll('#fCount,#fName,#fTitle')];
+    if (req.some(x => !x.value.trim())) return fail('Please fill in the fields marked *.');
+    const c = $('#fCount', v); if (c && !/^\d{1,4}$/.test(c.value.trim())) return fail('Please enter the number of straws/vials as a whole number.');
+    if (!drawn) return fail('Please sign in the box with your finger.');
+    btn.textContent = 'Saving...'; btn.classList.add('dis');
+    if (!S.signal) {
+      S[sec] = 'wait'; if (sec === 'delivery') S.offlineSigned = true;
+      setTimeout(() => go('done-' + sec), 500);
+    } else {
+      S[sec] = 'sending';
+      setTimeout(() => {
+        const d = showNow(web(doneInner())); $('#dBack', d).onclick = () => go('trip'); S.view = 'done-' + sec;
+        setTimeout(() => { S[sec] = 'ok'; if (S.view === 'done-' + sec) setDone(d, 'sent', docId(sec)); tryTasks(); }, 1300);
+      }, 500);
+    }
+  };
+}
+$('#tDay').onclick = () => {
+  if (S.delivery === 'locked') S.delivery = 'no';
+  S.day = true; setStatus({ time: '13:05' });
+  if (S.view === 'mail') S.opened = true;
+  S.view = 'trip'; tryRender();
+};
+$('#tSig').onclick = () => {
+  S.signal = !S.signal;
+  setStatus({ signal: S.signal });
+  $('#tSig').textContent = S.signal ? 'קליטה: יש 📶' : 'קליטה: אין ✕';
+  $('#tSig').classList.toggle('off', !S.signal);
+  if (S.signal) {
+    setTimeout(() => {
+      let changed = false;
+      ['pickup', 'delivery'].forEach(k => { if (S[k] === 'wait') { S[k] = 'ok'; changed = true; if (k === 'delivery' && S.offlineSigned) S.sentAfter = true; } });
+      if (changed) tryRender();
+    }, 1200);
+  }
+  tryTasks();
+};
+$('#tReset').onclick = tryReset;
+function enterTry() {
+  token++; paused = false; callout(''); fingerHide(); kbd(false); monitor(false); phonePose();
+  $('#intro').hidden = true; $('#outro').hidden = true;
+  document.body.classList.add('trymode'); stage.classList.add('try');
+  $('#trypanel').hidden = false;
+  if (location.hash !== '#try') history.replaceState(null, '', '#try');
+  tryReset(); fit();
+}
+function exitTry() {
+  document.body.classList.remove('trymode'); stage.classList.remove('try');
+  $('#trypanel').hidden = true;
+  history.replaceState(null, '', location.pathname + location.search);
+  fit(); setStatus({ signal: true }); $('#intro').hidden = false;
+  panel(0); showNow(web(tripInner({ pickup: 'no', delivery: 'locked' })));
+}
+$('#tBack').onclick = exitTry;
+$('#bTry').onclick = enterTry;
+$('#bTry0').onclick = enterTry;
+
+/* fit stage */
+const isMobile = () => window.innerWidth <= 760;
+function fit() {
+  const w = $('#stagewrap'), r = w.getBoundingClientRect();
+  const mob = isMobile(); stage.classList.toggle('mobile', mob);
+  const mon = stage.classList.contains('withmon');
+  const needW = mob ? (mon ? 600 : 400) : (mon ? 1000 : 520);
+  const needH = 900;
+  stageScale = Math.min(1, (r.width - (mob ? 12 : 30)) / needW, (r.height - (mob ? 6 : 20)) / needH);
+  if (mob && stage.classList.contains('try')) stageScale = 1;
+  stage.style.transform = `scale(${stageScale})`;
+  $('#callout').style.fontSize = Math.min(34, 15 / stageScale) + 'px';
+}
+window.addEventListener('resize', () => { fit(); speedLabel(); }); fit(); speedLabel();
+
+/* initial screen behind the intro */
+panel(0);
+setStatus({ time: '18:20' });
+showNow(web(tripInner({ pickup: 'no', delivery: 'locked' })));
+if (location.hash === '#try') enterTry();
+</script>
+</body>
+</html>
