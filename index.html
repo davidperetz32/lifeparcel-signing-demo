@@ -313,14 +313,25 @@ body.trymode .explain,body.trymode .controls,body.trymode .steps,body.trymode .b
   .stage.try.mobile .webscroll{top:78px}
   .stage.try.mobile .mail-top{top:30px}
   .stage.try.mobile .mailscroll{top:74px}
-  .trypanel{padding:10px 12px;box-shadow:none}
-  .trypanel h2,.tp-lead{display:none}
-  .tasks{margin:2px 0 4px}
-  .tasks li{display:none;padding:6px 8px;font-size:14px}
+  body.trymode .top{display:none}
+  body.trymode .layout{height:100vh;height:100dvh}
+  body.trymode .panel{padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:0;max-height:none}
+  .stage.try.mobile .status,.stage.try.mobile .chrome{display:none}
+  .stage.try.mobile .webscroll{top:0}
+  .stage.try.mobile .mail-top{top:0}
+  .stage.try.mobile .mailscroll{top:44px}
+  .trypanel{padding:6px 6px 4px;box-shadow:none;border:0;border-radius:0;background:transparent}
+  .trypanel .kicker,.trypanel h2,.tp-lead{display:none}
+  .tasks{margin:0 0 6px}
+  .tasks li{display:none;padding:5px 8px;font-size:13px;line-height:1.45;border-radius:8px}
+  .tasks li .c{width:18px;height:18px;font-size:10px}
   .tasks li.cur{display:flex}
-  .tp-done{font-size:13.5px;margin-bottom:6px}
-  .tp-btns{margin-top:6px}
-  .tp-btns button{padding:8px 6px;font-size:13px}
+  .tp-done{font-size:13px;margin-bottom:6px;padding:6px 10px}
+  .tp-actions{display:flex;gap:6px}
+  .tp-btns{margin:0;gap:6px;flex:1}
+  .tp-btns.small{flex:.8}
+  .tp-btns button{padding:7px 4px;font-size:12.5px;border-radius:8px}
+  .tp-btns .lg{display:none}
   .stage.mobile .monitor{margin-left:0}
   .ov-card{padding:24px 20px;margin:0 16px;border-radius:18px}
   .ov-card h1{font-size:22px}
@@ -366,6 +377,7 @@ body.trymode .explain,body.trymode .controls,body.trymode .steps,body.trymode .b
       <p class="tp-lead">הטלפון אמיתי ללחיצות: אפשר להקליד, לחתום באצבע או בעכבר ולגלול. שום דבר לא נשמר ולא נשלח באמת.</p>
       <ol class="tasks" id="tasks"></ol>
       <div class="tp-done" id="tpDone" hidden>כל הכבוד, עברת את כל התהליך. בחיים האמיתיים, בשלב הזה שני הטפסים החתומים כבר במאנדיי, והלקוח קיבל מייל.</div>
+      <div class="tp-actions">
       <div class="tp-btns">
         <button id="tDay">דלגי ליום המסירה ⏭</button>
         <button id="tSig">קליטה: יש 📶</button>
@@ -373,6 +385,7 @@ body.trymode .explain,body.trymode .controls,body.trymode .steps,body.trymode .b
       <div class="tp-btns small">
         <button id="tReset">להתחיל מחדש ↺</button>
         <button id="tBack">חזרה להדמיה</button>
+      </div>
       </div>
     </div>
     <div class="bar-prog"><i id="prog"></i></div>
@@ -1016,15 +1029,15 @@ document.addEventListener('keydown', e => {
 const TASKS = [
   'פתחי את הקישור לדף הנסיעה במייל',
   'תני למרפאה לחתום על האיסוף: לחצי Clinic signs at pickup, מלאי את הטופס וחתמי',
-  'לחצי למטה "דלגי ליום המסירה"',
-  'לחצי על כפתור הקליטה כדי לכבות אותה, ותני למרפאה המקבלת לחתום על המסירה',
-  'החזירי את הקליטה, ותראי שהחתימה נשלחת לבד'
+  'דלגי ליום המסירה (כפתור ⏭ למטה)',
+  'כבי את הקליטה (כפתור 📶 למטה), ותני למרפאה המקבלת לחתום על המסירה',
+  'החזירי את הקליטה (כפתור 📶), ותראי שהחתימה נשלחת לבד'
 ];
 let S = null;
 function tryReset() {
   S = { view: 'mail', pickup: 'no', delivery: 'locked', signal: true, waiting: null, opened: false, day: false, offlineSigned: false, sentAfter: false };
   setStatus({ time: '18:20', light: false, signal: true });
-  $('#tSig').textContent = 'קליטה: יש 📶'; $('#tSig').classList.remove('off');
+  $('#tSig').classList.remove('off'); tryLabels();
   $('#tpDone').hidden = true;
   tryRender();
 }
@@ -1131,7 +1144,7 @@ $('#tDay').onclick = () => {
 $('#tSig').onclick = () => {
   S.signal = !S.signal;
   setStatus({ signal: S.signal });
-  $('#tSig').textContent = S.signal ? 'קליטה: יש 📶' : 'קליטה: אין ✕';
+  tryLabels();
   $('#tSig').classList.toggle('off', !S.signal);
   if (S.signal) {
     setTimeout(() => {
@@ -1143,6 +1156,13 @@ $('#tSig').onclick = () => {
   tryTasks();
 };
 $('#tReset').onclick = tryReset;
+function tryLabels() {
+  const m = isMobile(), on = !S || S.signal;
+  $('#tDay').textContent = m ? '⏭ מסירה' : 'דלגי ליום המסירה ⏭';
+  $('#tSig').textContent = m ? (on ? '📶 יש קליטה' : '✕ אין קליטה') : (on ? 'קליטה: יש 📶' : 'קליטה: אין ✕');
+  $('#tReset').textContent = m ? '↺ מחדש' : 'להתחיל מחדש ↺';
+  $('#tBack').textContent = m ? 'יציאה' : 'חזרה להדמיה';
+}
 function enterTry() {
   token++; paused = false; callout(''); fingerHide(); kbd(false); monitor(false); phonePose();
   $('#intro').hidden = true; $('#outro').hidden = true;
@@ -1175,7 +1195,7 @@ function fit() {
   stage.style.transform = `scale(${stageScale})`;
   $('#callout').style.fontSize = Math.min(34, 15 / stageScale) + 'px';
 }
-window.addEventListener('resize', () => { fit(); speedLabel(); }); fit(); speedLabel();
+window.addEventListener('resize', () => { fit(); speedLabel(); tryLabels(); }); fit(); speedLabel();
 
 /* initial screen behind the intro */
 panel(0);
